@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumen Arcade, build guide</title>
+<style>
+@font-face{font-family:Pix;src:url(data:font/woff2;base64,/*PIX*/) format("woff2");font-weight:400 700}
+@font-face{font-family:Cove;src:url(data:font/woff2;base64,/*CR*/) format("woff2");font-weight:400}
+@font-face{font-family:Cove;src:url(data:font/woff2;base64,/*CB*/) format("woff2");font-weight:700}
+:root{color-scheme:dark;--bg:#120c27;--field:#0d0821;--panel:#21183f;--fg:#f4efff;--mut:#b3a4ea;--line:#6b4fd8;--soft:#3a2d6e;--gold:#ffc857;--green:#7cf29a;--font:Cove,"CaskaydiaCove Nerd Font Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--font)}h1,h2,p,ul,ol,dl,dd{margin:0}ul,ol{padding:0;list-style:none}#w{display:none}a{color:inherit;text-underline-offset:3px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 452px;height:100vh;height:100dvh}
+.left{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
+header{padding:18px 26px 14px;display:flex;gap:12px 24px;align-items:center;flex-wrap:wrap}
+h1{font:600 36px/1 Pix,var(--font);margin-right:auto;background:linear-gradient(180deg,#e9e2ff,#a58bf5 60%,#8a6cf0);-webkit-background-clip:text;background-clip:text;color:transparent}
+#stage{position:relative;min-height:0;overflow:hidden;background:radial-gradient(1px 1px at 12% 22%,#fff1b8,transparent),radial-gradient(2px 2px at 28% 12%,#f4efff,transparent),radial-gradient(1.5px 1.5px at 44% 6%,#5ee6ff,transparent),radial-gradient(2px 2px at 73% 9%,#fff1b8,transparent),radial-gradient(1.5px 1.5px at 86% 26%,#f4efff,transparent),radial-gradient(1.5px 1.5px at 7% 44%,#b9a6ff,transparent),radial-gradient(ellipse 60% 55% at 50% 52%,rgba(107,79,216,.42),transparent),linear-gradient(#0f0a22,#1d1342 62%,#241850)}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#stage canvas:active{cursor:grabbing}
+#lay{position:absolute;inset:0;pointer-events:none}#lay svg{position:absolute;inset:0}#lay path{stroke:#b9a6ff;stroke-width:1;opacity:.55}#lay rect{fill:var(--gold)}
+#lay button{all:unset;position:absolute;transform:translateY(-50%);pointer-events:auto;cursor:pointer;background:var(--field);border:1px solid var(--line);padding:2px 9px;font-size:14px;white-space:nowrap}#lay button:hover{border-color:var(--gold);color:var(--gold)}#lay .l{left:14px}#lay .r{right:14px}
+#note{position:absolute;margin:0;left:0;right:0;top:8px;text-align:center;color:var(--gold);pointer-events:none;padding:0 16px}
+#dia{display:none;min-height:0;overflow:auto;padding:6px 26px 18px}#dia svg{display:block;margin:auto;width:100%;max-width:1000px;height:100%;min-width:760px}#dia text{fill:#f4efff;font-size:15px;font-family:var(--font)}#dia .t{fill:#b3a4ea}#dia [data-k]{cursor:pointer}
+[data-tab=wire] #dia{display:block}[data-tab=wire] .mo,[data-tab=wire] #stage,[data-tab=wire] .bar{display:none}[data-tab=wire] .left{grid-template-rows:auto minmax(0,1fr)}
+[data-tab=build] .bar .nb,[data-tab=build] .bar .pl{display:none}
+.bar{padding:22px 26px 20px;display:flex;flex-wrap:wrap;gap:22px 16px}
+.bx,.grp{position:relative;border:1px solid var(--line);background:var(--field)}.grp{padding:12px 10px 10px}
+.lb{position:absolute;top:-.74em;left:12px;padding:0 6px;background:var(--bg);color:var(--mut);font-size:14px;line-height:1.4}
+button.lb{all:unset;position:absolute;top:-.74em;left:12px;padding:0 6px;background:var(--bg);color:var(--mut);font-size:15px;line-height:1.4;cursor:pointer;text-decoration:underline;text-underline-offset:3px}button.lb:hover,button.lb[aria-pressed=true]{color:var(--gold)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{all:unset;box-sizing:border-box;cursor:pointer;padding:5px 10px;border:1px solid transparent;font-size:15px;white-space:nowrap;display:flex;gap:8px;align-items:center}.seg button:hover{border-color:var(--gold);color:var(--gold)}.seg button[aria-pressed=true]{background:var(--gold);color:#1a1236;font-weight:700}
+.seg i{width:16px;height:16px;border:1px solid #0d0821}
+#play button{border-color:var(--line)}#play button:active{background:var(--gold);color:#1a1236}#play [data-v=pink]{border-color:#ff7ac6;color:#ff9fd6}#play [data-v=blue]{border-color:#5ee6ff;color:#9af0ff}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold)!important;outline-offset:2px}
+.right{border-left:1px solid var(--soft);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+.right nav{padding:26px 20px 18px;border-bottom:1px solid var(--soft)}
+#side{overflow-y:auto;padding:28px 20px 28px;display:flex;flex-direction:column;gap:26px;scrollbar-color:var(--line) transparent}
+.bx{padding:18px 14px 14px}.bx.hot{border-color:var(--gold)}.bx>p+p,.bx>b+p{margin-top:6px}
+.big{display:block;font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.03em;color:var(--gold)}
+h2{font:600 26px/1.15 Pix,var(--font);color:var(--gold);margin-bottom:8px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin-top:8px}dt{color:var(--mut)}dd{text-align:right}
+.rows li{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:8px 0;border-bottom:1px solid #2d2257}.rows li:last-child{border:0;padding-bottom:0}.rows span{grid-column:1/-1;color:var(--mut)}.rows em{grid-row:1;grid-column:2;font-style:normal;color:#ffb86b}.rows .ok{color:var(--green)}
+.fd button,.tx{all:unset;cursor:pointer}.fd button{display:block;width:100%;padding:6px 0;border-bottom:1px solid #2d2257}.fd li:last-child button{border:0}.fd button:hover,.fd button[aria-pressed=true],.tx:hover{color:var(--gold)}.tx{text-decoration:underline;text-underline-offset:3px}
+small{display:block;font-size:14px;color:var(--mut);line-height:1.35}.nt{color:var(--mut);font-size:14.5px}.fd .nt{padding:6px 0}
+table{width:100%;border-collapse:collapse}th{font-weight:400;color:var(--mut);text-align:right;padding:0 0 4px 8px}th:first-child,td:first-child{text-align:left;padding-left:0}td{padding:7px 0 7px 8px;border-top:1px solid #2d2257;text-align:right;vertical-align:top;white-space:nowrap}td:first-child{white-space:normal}td.w{color:var(--gold);font-weight:700}a:hover{color:var(--gold)}
+.go{all:unset;box-sizing:border-box;cursor:pointer;background:var(--gold);color:#1a1236;font-weight:700;padding:9px 16px;margin-top:12px;text-align:center}.go:hover{background:#fff1b8}.go.alt{background:none;color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}.go.alt:hover{box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}.go[disabled]{opacity:.4;pointer-events:none}.nx{display:flex;gap:10px}.nx .go:last-child{flex:1}
+.go+.nt{margin-top:10px}.tip{margin-top:10px!important;padding:10px 12px;background:var(--panel)}.tip b{color:var(--gold)}
+.st button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;width:100%;padding:5px 0}.st button:hover,.st [aria-pressed=true]{color:var(--gold)}.st i{font-style:normal;width:2ch;text-align:right;color:var(--mut)}.st [aria-pressed=true] i{color:var(--gold)}
+.pins button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:20px 1fr auto;gap:10px;width:100%;padding:5px 0;align-items:center}.pins i{width:18px;height:18px;border:2px solid var(--c);position:relative}.pins [aria-checked=true] i{background:var(--c)}.pins [aria-checked=true] span,.pins [aria-checked=true] b{color:var(--mut);text-decoration:line-through}.pins button:hover{color:var(--gold)}.pins+.nt{margin-top:8px}
+@media(max-width:1000px){.app{display:block;height:auto}#stage{height:60vh;height:60svh}[data-tab=wire] #dia{height:auto;padding-inline:16px}#dia svg{height:auto}header{padding:18px 16px}.bar{padding:22px 16px}.right{display:block;border-left:0;border-top:1px solid var(--soft)}.right nav{padding-inline:16px;position:sticky;top:0;background:var(--bg);z-index:2}#side{overflow:visible;padding-inline:16px}}
+</style></head><body><img id="w" alt="" src="data:image/png;base64,/*WORLD*/">
+<div class="app"><div class="left">
+<header><h1>Lumen Arcade</h1><div class="grp mo"><span class="lb">model</span><div class="seg" id="ver"></div></div></header>
+<div id="stage" role="img" aria-label="3D model of the arcade bot"><div id="lay"></div><p id="note" aria-live="polite">Click the knob, the buttons or the screen to try them.</p></div><div id="dia"></div>
+<div class="bar"><div class="grp pl"><span class="lb">play with it</span><div class="seg" id="play"></div></div><div class="grp pl"><span class="lb">on the screen, sample data</span><div class="seg" id="pages"></div></div><div class="grp nb"><span class="lb">look at it</span><div class="seg" id="modes"></div></div><div class="grp nb"><span class="lb">view</span><div class="seg" id="views"></div></div><div class="grp"><span class="lb">finish</span><div class="seg" id="cols"></div></div></div>
+</div><div class="right"><nav class="seg" id="tabs" aria-label="Guide"></nav><div id="side"></div></div></div>
+<script>/*BUNDLE*/</script><script>(()=>{const go=()=>{const t=location.hash.slice(1);if(['bot','buy','wire','print','build'].includes(t))BOT.setTab(t)};go();addEventListener('hashchange',go)})()</script></body></html>
