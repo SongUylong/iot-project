@@ -2,7 +2,7 @@
 
 A small desk robot in the shape of an arcade cabinet. It has a 2.8" touch screen, a microphone, a speaker, a knob, two buttons and a glowing sign, and runs on an ESP32-S3.
 
-![First design and print files side by side](images/compare.png)
+![The assembled print files](images/arcade.png)
 
 **Status: draft 2, not built yet.** The pieces are closed, fit together and have open holes in computer checks. Nobody has printed or wired it yet.
 

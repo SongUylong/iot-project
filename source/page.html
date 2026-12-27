@@ -17,7 +17,7 @@ h1{font:600 36px/1 Pix,var(--font);margin-right:auto;background:linear-gradient(
 #lay button{all:unset;position:absolute;transform:translateY(-50%);pointer-events:auto;cursor:pointer;background:var(--field);border:1px solid var(--line);padding:2px 9px;font-size:14px;white-space:nowrap}#lay button:hover{border-color:var(--gold);color:var(--gold)}#lay .l{left:14px}#lay .r{right:14px}
 #note{position:absolute;margin:0;left:0;right:0;top:8px;text-align:center;color:var(--gold);pointer-events:none;padding:0 16px}
 #dia{display:none;min-height:0;overflow:auto;padding:6px 26px 18px}#dia svg{display:block;margin:auto;width:100%;max-width:1000px;height:100%;min-width:760px}#dia text{fill:#f4efff;font-size:15px;font-family:var(--font)}#dia .t{fill:#b3a4ea}#dia [data-k]{cursor:pointer}
-[data-tab=wire] #dia{display:block}[data-tab=wire] .mo,[data-tab=wire] #stage,[data-tab=wire] .bar{display:none}[data-tab=wire] .left{grid-template-rows:auto minmax(0,1fr)}
+[data-tab=wire] #dia{display:block}[data-tab=wire] #stage,[data-tab=wire] .bar{display:none}[data-tab=wire] .left{grid-template-rows:auto minmax(0,1fr)}
 [data-tab=build] .bar .nb,[data-tab=build] .bar .pl{display:none}
 .bar{padding:22px 26px 20px;display:flex;flex-wrap:wrap;gap:22px 16px}
 .bx,.grp{position:relative;border:1px solid var(--line);background:var(--field)}.grp{padding:12px 10px 10px}
@@ -45,7 +45,7 @@ table{width:100%;border-collapse:collapse}th{font-weight:400;color:var(--mut);te
 @media(max-width:1000px){.app{display:block;height:auto}#stage{height:60vh;height:60svh}[data-tab=wire] #dia{height:auto;padding-inline:16px}#dia svg{height:auto}header{padding:18px 16px}.bar{padding:22px 16px}.right{display:block;border-left:0;border-top:1px solid var(--soft)}.right nav{padding-inline:16px;position:sticky;top:0;background:var(--bg);z-index:2}#side{overflow:visible;padding-inline:16px}}
 </style></head><body><img id="w" alt="" src="data:image/png;base64,/*WORLD*/">
 <div class="app"><div class="left">
-<header><h1>Lumen Arcade</h1><div class="grp mo"><span class="lb">model</span><div class="seg" id="ver"></div></div></header>
+<header><h1>Lumen Arcade</h1></header>
 <div id="stage" role="img" aria-label="3D model of the arcade bot"><div id="lay"></div><p id="note" aria-live="polite">Click the knob, the buttons or the screen to try them.</p></div><div id="dia"></div>
 <div class="bar"><div class="grp pl"><span class="lb">play with it</span><div class="seg" id="play"></div></div><div class="grp pl"><span class="lb">on the screen, sample data</span><div class="seg" id="pages"></div></div><div class="grp nb"><span class="lb">look at it</span><div class="seg" id="modes"></div></div><div class="grp nb"><span class="lb">view</span><div class="seg" id="views"></div></div><div class="grp"><span class="lb">finish</span><div class="seg" id="cols"></div></div></div>
 </div><div class="right"><nav class="seg" id="tabs" aria-label="Guide"></nav><div id="side"></div></div></div>
