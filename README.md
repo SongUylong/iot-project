@@ -27,11 +27,11 @@ A small desk robot in the shape of an arcade cabinet. It has a 2.8" touch screen
 - Fits a 220 x 220 mm bed, about 225 g in total
 - White paper goes behind the letters of the sign
 
-**Print bed 3 first** and test it with your screen. The screen sizes come from the [maker's drawing](https://www.lcdwiki.com/res/MSP2807/MSP2807_Size.pdf) of the MSP2807 module. The openings for the USB socket, the switch and the speaker are estimates, so measure your parts before you print the rest.
+**Print bed 3 first** and test it with your screen. The screen sizes come from the [maker's drawing](https://www.lcdwiki.com/res/MSP2807/MSP2807_Size.pdf) of the MSP2807 module. The openings for the USB socket, the switch and the speaker are estimates, so measure your parts before you print the rest. The switch hole is still made for a small slide switch. The parts list now uses a 3A rocker switch, so wait for corrected files before you print beds 1 and 2.
 
 ## Main parts
 
-ESP32-S3 N16R8 board, 2.8" ILI9341 touch screen (MSP2807), INMP441 microphone, MAX98357 amplifier, 3 W boxed speaker, KY-040 knob module, two 12 mm push buttons, 8-LED WS2812 bar. The full list with prices is in the guide.
+ESP32-S3 N16R8 board, 2.8" ILI9341 touch screen (MSP2807), INMP441 microphone, MAX98357 amplifier, 3 W boxed speaker, KY-040 knob module, two 12 mm push buttons, 8-LED WS2812 bar. The full list with prices and photos is on the [shopping page](https://portfolio.uylonglab.xyz/lumen/shop/).
 
 ## Wiring
 
