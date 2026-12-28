@@ -10,8 +10,8 @@ export const where = v => { const b = J1.indexOf(v); return b >= 0 ? { c: colOf(
 export const LINKS = USED.map(v => ({ v, ...where(v) })).sort((a, b) => a.r - b.r || a.c - b.c);
 export const FEEDS = [['5V', 3, R.sockBack, 3, 0xe23b4e], ['3V3', 23, R.sockBack, 10, 0xf0893a], ['GND', 23, R.sockFront, 23, 0x2c2a36]];
 const CL = { '5V': '#ff5d73', '3V3': '#ff9f5a', GND: '#9a8fd0' };
-const joint = (g, c, r) => put(g, cyl(.35, 1.5, 14, .95), SOL, hx(c), -2.3, hz(r)).rotation.x = PI;
-const strip = (g, c0, n, r, tall) => { for (let i = 0; i < n; i++) { const x = hx(c0 + i), z = hz(r); if (tall) { put(g, box(2.44, 8.5, 2.5), BLK, x, 4.25, z); put(g, box(1.1, .2, 1.1), M(0x050506, .9), x, 8.5, z); put(g, box(.6, 3.4, .3), GLD, x, -1.5, z); } else { put(g, box(2.44, 2.5, 2.5), BLK, x, 1.25, z); put(g, box(.64, 8.5, .64), GLD, x, 4.25, z); put(g, box(.64, 3.2, .64), GLD, x, -1.5, z); } } };
+export const joint = (g, c, r) => put(g, cyl(.35, 1.5, 14, .95), SOL, hx(c), -2.3, hz(r)).rotation.x = PI;
+export const strip = (g, c0, n, r, tall) => { for (let i = 0; i < n; i++) { const x = hx(c0 + i), z = hz(r); if (tall) { put(g, box(2.44, 8.5, 2.5), BLK, x, 4.25, z); put(g, box(1.1, .2, 1.1), M(0x050506, .9), x, 8.5, z); put(g, box(.6, 3.4, .3), GLD, x, -1.5, z); } else { put(g, box(2.44, 2.5, 2.5), BLK, x, 1.25, z); put(g, box(.64, 8.5, .64), GLD, x, 4.25, z); put(g, box(.64, 3.2, .64), GLD, x, -1.5, z); } } };
 
 export function makeBoard() {
   const g = new T.Group(), P = {}, add = (k, f) => { const q = new T.Group(); f(q); g.add(q); P[k] = q; return q; };

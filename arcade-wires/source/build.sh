@@ -34,3 +34,9 @@ mkdir -p "$Z"
 bun build build1.js --minify --target=browser --format=iife --outfile="$Z/build1.js" >/dev/null
 cp build1.html "$Z/index.html"
 echo "done: arcade-build"
+# Car from zero, part 1: the solder board
+Z=../../site/dist/racer-build
+mkdir -p "$Z"
+bun build car1.js --minify --target=browser --format=iife --outfile="$Z/car1.js" >/dev/null
+cp car1.html "$Z/index.html"
+echo "done: racer-build"

@@ -21,6 +21,7 @@ Two small ESP32 projects in the Lumen style, with guides you can open in a brows
 | To change | Edit | Then run |
 |---|---|---|
 | Items or prices | `site/build.py` | `python3 site/build.py` |
+| Build from zero, both projects | `arcade-wires/source/` | `arcade-wires/source/build.sh` |
 | The car page | `racer/source/` | `racer/source/build.sh`, then `python3 site/build.py` |
 | The 3D wiring page | `arcade-wires/source/` | `arcade-wires/source/build.sh` |
 | The Arcade guide or print files | `arcade/source/` | `arcade/source/build.sh`, then `python3 site/build.py` |

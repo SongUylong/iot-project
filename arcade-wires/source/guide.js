@@ -1,0 +1,16 @@
+/* Step-by-step 3D view of a solder board that turns over. Used by the car guide. */
+import { T, PI, M, redraw, makeMat, makeStage } from './kit.js';
+export function makeGuide({ G, P, loose, tags, STEPS }) {
+  const stage = document.getElementById('stage'), lay = document.getElementById('lay'), { ren, sc, cam, ctl } = makeStage(stage, 130), mat = makeMat(300, 220); mat.position.z = 6; sc.add(mat, G); for (const k in loose) sc.add(loose[k]);
+  const HOT = M(0xffc857, .35, .3, { emissive: 0xffa21f, emissiveIntensity: .35 }), orig = new Map(), V = new T.Vector3(); G.traverse(o => o.isMesh && orig.set(o, o.material));
+  let cur = 0, f = 0, anim = 0, raf = 0, own = false;
+  const paint = () => { const s = STEPS[cur]; for (const k in P) P[k].visible = s.on.includes(k); for (const k in loose) loose[k].visible = s.loose == k; G.traverse(o => { if (o.isMesh) o.material = orig.get(o); }); for (const k of s.hot || []) P[k].traverse(o => { if (o.isMesh) o.material = HOT; }); };
+  const pose = () => { G.rotation.x = f * PI; G.position.set(0, 9 + f * 13 + Math.sin(f * PI) * 22, s0().z || 0); G.updateMatrixWorld(true); }, s0 = () => STEPS[cur];
+  const label = () => { const L = (s0().lab || []).map(([t, x, y, z]) => [t, G.localToWorld(new T.Vector3(x, y, z))]); for (const [t, q, v, k] of tags) if (loose[k].visible) L.push([t, q.localToWorld(v.clone())]); lay.innerHTML = L.map(([t, p]) => { V.copy(p).project(cam); return `<span style="left:${((V.x + 1) / 2 * stage.clientWidth).toFixed(1)}px;top:${((1 - V.y) / 2 * stage.clientHeight).toFixed(1)}px">${t}</span>`; }).join(''); };
+  const draw = () => { raf ||= requestAnimationFrame(() => { raf = 0; ren.render(sc, cam); label(); }); }; ctl.addEventListener('change', draw); ctl.addEventListener('start', () => own = true);
+  const view = () => { const s = s0(), a = stage.clientWidth / stage.clientHeight, [w, h, cz] = s.view || [94, 74, 2], c = new T.Vector3(0, 6, cz), d = Math.max(h, w / a) / 2 / Math.tan(cam.fov * PI / 360) * 1.06; return [c.clone().addScaledVector(new T.Vector3(0, 1, f > .5 ? .28 : .62).normalize(), d), c]; };
+  function fly(ms = 850) { cancelAnimationFrame(anim); const a = f, b = s0().flip ? 1 : 0; if (matchMedia('(prefers-reduced-motion:reduce)').matches) ms = 0; f = b; pose(); const [p, t] = view(), p0 = cam.position.clone(), t0 = ctl.target.clone(), set = q => { f = a + (b - a) * q; pose(); cam.position.lerpVectors(p0, p, q); ctl.target.lerpVectors(t0, t, q); ctl.update(); draw(); }; if (!ms) return set(1); set(0); const st = performance.now(), go = n => { const u = Math.max(0, Math.min(1, (n - st) / ms)); set(u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2); if (u < 1) anim = requestAnimationFrame(go); }; anim = requestAnimationFrame(go); }
+  new ResizeObserver(() => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!own) fly(0); draw(); }).observe(stage);
+  document.fonts.load('700 20px Cove').then(() => { redraw(sc); draw(); }); paint(); pose();
+  return { STEPS, get f() { return f; }, step(i) { const jump = !!s0().loose != !!STEPS[i].loose; cur = i; own = false; paint(); fly(jump ? 0 : 850); } };
+}
