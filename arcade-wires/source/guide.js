@@ -1,8 +1,8 @@
 /* Step-by-step 3D view of a solder board that turns over. Each step can have play:{d,f}: f(t) poses the scene at t seconds, d is the length. */
 import { T, PI, M, redraw, makeMat, makeStage } from './kit.js';
 export const seg = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2; };
-export function makeGuide({ G, P, loose, tags, STEPS, onPlay = () => {} }) {
-  const stage = document.getElementById('stage'), lay = document.getElementById('lay'), { ren, sc, cam, ctl } = makeStage(stage, 130), mat = makeMat(300, 220); mat.position.z = 6; sc.add(mat, G); for (const k in loose) sc.add(loose[k]);
+export function makeGuide({ G, P, loose, tags, STEPS, onPlay = () => {}, area = 130, matSize = [300, 220] }) {
+  const stage = document.getElementById('stage'), lay = document.getElementById('lay'), { ren, sc, cam, ctl } = makeStage(stage, area), mat = makeMat(...matSize); mat.position.z = 6; sc.add(mat, G); for (const k in loose) sc.add(loose[k]);
   const HOT = M(0xffc857, .35, .3, { emissive: 0xffa21f, emissiveIntensity: .35 }), orig = new Map(), V = new T.Vector3(); G.traverse(o => o.isMesh && orig.set(o, o.material));
   let cur = 0, f = 0, anim = 0, raf = 0, own = false, t = 0, on = false, last = 0;
   const S = () => STEPS[cur], D = () => S().play?.d || 0;
@@ -13,10 +13,10 @@ export function makeGuide({ G, P, loose, tags, STEPS, onPlay = () => {} }) {
   const at = x => { t = Math.max(0, Math.min(D(), x)); S().play?.f(t); G.updateMatrixWorld(true); onPlay(D() ? t / D() : 1, on); draw(); };
   const tick = n => { if (!on) return; const dt = Math.min(.25, (n - last) / 1000); last = n; if (t + dt >= D()) on = false; at(t + dt); if (on) requestAnimationFrame(tick); };
   const play = () => { if (!D()) return; if (t >= D()) at(0); on = true; last = performance.now(); onPlay(t / D(), on); requestAnimationFrame(tick); }, pause = () => { on = false; onPlay(D() ? t / D() : 1, on); };
-  const view = () => { const s = S(), a = stage.clientWidth / stage.clientHeight, [w, h, cz] = s.view || [94, 84, 2], c = new T.Vector3(0, 6, cz), d = Math.max(h, w / a) / 2 / Math.tan(cam.fov * PI / 360) * 1.06; return [c.clone().addScaledVector(new T.Vector3(0, 1, f > .5 ? .34 : .8).normalize(), d), c]; };
+  const view = () => { const s = S(), a = stage.clientWidth / stage.clientHeight, [w, h, cz, cx = 0] = s.view || [94, 84, 2], c = new T.Vector3(cx, 6, cz), d = Math.max(h, w / a) / 2 / Math.tan(cam.fov * PI / 360) * 1.06; return [c.clone().addScaledVector(new T.Vector3(0, 1, f > .5 ? .34 : .8).normalize(), d), c]; };
   function fly(ms = 850, then) { cancelAnimationFrame(anim); const a = f, b = S().flip ? 1 : 0; f = b; pose(); const [p, q] = view(), p0 = cam.position.clone(), q0 = ctl.target.clone(), set = u => { f = a + (b - a) * u; pose(); cam.position.lerpVectors(p0, p, u); ctl.target.lerpVectors(q0, q, u); ctl.update(); draw(); }; if (!ms) { set(1); return then?.(); } set(0); const st = performance.now(), go = n => { const u = Math.max(0, Math.min(1, (n - st) / ms)); set(seg(u, 0, 1)); if (u < 1) anim = requestAnimationFrame(go); else then?.(); }; anim = requestAnimationFrame(go); }
   new ResizeObserver(() => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!own) fly(0); draw(); }).observe(stage);
   document.fonts.load('700 20px Cove').then(() => { redraw(sc); draw(); }); paint(); pose();
   return { STEPS, info: () => { const s = performance.now(); ren.render(sc, cam); ren.getContext().finish(); return [+(performance.now() - s).toFixed(1), ren.info.render.calls]; }, at, play, pause, get f() { return f; }, get t() { return t; }, get d() { return D(); }, get on() { return on; }, toggle() { on ? pause() : play(); }, home() { own = false; fly(600); },
-    step(i, auto = true) { const jump = !!S().loose != !!STEPS[i].loose; pause(); S().play?.f(D()); cur = i; own = false; t = 0; paint(); at(auto ? 0 : D()); fly(jump ? 0 : 850, () => { if (auto && cur == i) play(); }); } };
+    step(i, auto = true) { const jump = !!S().loose != !!STEPS[i].loose || !!S().far != !!STEPS[i].far; pause(); S().play?.f(D()); cur = i; own = false; t = 0; paint(); at(auto ? 0 : D()); fly(jump ? 0 : 850, () => { if (auto && cur == i) play(); }); } };
 }

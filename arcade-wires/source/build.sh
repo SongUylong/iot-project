@@ -40,3 +40,8 @@ mkdir -p "$Z"
 bun build car1.js --minify --target=browser --format=iife --outfile="$Z/car1.js" >/dev/null
 cp car1.html "$Z/index.html"
 echo "done: racer-build"
+# Car, parts 2 to 4: power, motors, lights
+bun checkwires.mjs
+bun build car2.js --minify --target=browser --format=iife --outfile="$Z/car2.js" >/dev/null
+for p in 2:power 3:motors 4:lights; do mkdir -p "$Z/${p#*:}"; cp "car-part${p%%:*}.html" "$Z/${p#*:}/index.html"; done
+echo "done: racer-build parts 2 to 4"
