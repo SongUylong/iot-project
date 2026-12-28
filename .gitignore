@@ -1,8 +1,16 @@
 node_modules/
 .venv/
 __pycache__/
-main.js
+.DS_Store
+bun.lock
+# made by the builds
 out.js
 print_data.js
-bun.lock
-.DS_Store
+arcade/source/main.js
+# original photos: shop pictures and private pictures, kept only on the Mac
+**/source/img/
+*.jpg.src
+# older drafts, kept only on the Mac
+early-designs/
+# names a private server
+site/deploy.sh
