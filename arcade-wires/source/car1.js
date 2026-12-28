@@ -1,6 +1,6 @@
-/* Lumen Racer from zero, part 1: the solder board. Rows and columns as on the Arcade board (24 x 18 holes). */
+/* Lumen Racer from zero, part 1: the solder board. Drawn like Eric's own green board from KHMERES: columns A to X, rows 18 (letter edge, at the back) to 1. In this file rows still count 1 to 18 from the back. */
 import { T, PI, M, BLK, TIN, GLD, CHIP, SOL, WHT, box, cyl, put, tex, say, pcb, pad, smd } from './kit.js';
-import { makeBoard, hx, hz, joint, strip } from './board.js';
+import { hx, hz, joint, strip } from './board.js';
 import { makeGuide } from './guide.js';
 /* ESP32 DevKit V1, 30 pins, names read from Eric's own board. USB to the left. */
 export const TOP = 'VIN GND 13 12 14 27 26 25 33 32 35 34 VN VP EN'.split(' '), BOT = '3V3 GND 15 2 4 RX2 TX2 5 18 19 21 RX0 TX0 22 23'.split(' ');
@@ -14,9 +14,14 @@ const esp = () => { const e = new T.Group(), L = 50.4, x0 = -9.5 - 17.78, mid = 
   for (const z of [-9.5, 9.5]) { put(e, box(3, 1.6, 4, .3), TIN, x0 + 4.5, .8, z); put(e, cyl(.8, .6), BLK, x0 + 4.5, 1.8, z); } put(e, box(5, 1, 5), CHIP, -14, .5, 4); put(e, box(6, 1.6, 3.6), CHIP, -13.5, .8, -5); for (const [a, b] of [[-8, -7], [-8, 7], [-5, -4], [-5, 0], [-5, 4]]) smd(e, a, b);
   for (const z of [-12.7, 12.7]) for (let i = 0; i < 15; i++) { put(e, cyl(.75, .9, 10), SOL, px(i), .4, z); put(e, box(.6, 6, .6), GLD, px(i), -3.6, z); } return e; };
 const drv = () => { const g = new T.Group(); pcb(g, 16.4, 18.6, 0x121216, (x) => { for (const y of [1.68, 16.92]) for (let i = 0; i < 6; i++) pad(x, 8.2 + (i - 2.5) * 2.54, y, .95); say(x, 'DRV8833', 8.2, 5, 1.3); }, 1.4); put(g, box(5, 1.1, 6.4), CHIP, 0, .6, 0); put(g, box(2, 1.8, 3.4), M(0xc98a3c, .5), 5.6, .9, 1); smd(g, -5.4, -2); smd(g, -5.4, 2); for (const z of [-7.62, 7.62]) for (let i = 0; i < 6; i++) { put(g, cyl(.7, .9, 10), SOL, (i - 2.5) * 2.54, .4, z); put(g, box(.6, 6, .6), GLD, (i - 2.5) * 2.54, -3.6, z); } return g; };
-const cap = () => { const g = new T.Group(); put(g, cyl(4.9, 13), M(0x1c2a52, .45), 0, 8, 0); put(g, cyl(4.6, .3), TIN, 0, 14.6, 0); const s = put(g, new T.CylinderGeometry(4.95, 4.95, 12.6, 16, 1, true, -.45, .9), M(0xd8dbe6, .5, 0, { side: T.DoubleSide }), 0, 8, 0); s.castShadow = false; for (const z of [-2.54, 2.54]) put(g, cyl(.35, 5), TIN, 0, 0, z); return g; };
-const G = new T.Group(), A = makeBoard().P, P = { board: A.board, ruler: A.ruler }; G.add(A.board, A.ruler);
+const cap = () => { const g = new T.Group(); put(g, cyl(4, 11.5), M(0xffffff, .45, 0, { map: tex(25, 11.5, x => { x.fillStyle = '#10131f'; x.fillRect(0, 0, 25, 11.5); for (const a of [3.2, 15.8]) { say(x, '330\u00b5F', a + 3, 4.4, 2.1); say(x, '25V', a + 3, 7.4, 2.1); } }) }), 0, 7, 0); put(g, cyl(3.7, .3), TIN, 0, 12.8, 0); const s = put(g, new T.CylinderGeometry(4.04, 4.04, 11.3, 16, 1, true, -.4, .8), M(0xe6e8ee, .5, 0, { side: T.DoubleSide }), 0, 7, 0); s.castShadow = false; for (const [z, l] of [[-1.8, 3.4], [1.8, 2.6]]) put(g, cyl(.35, l), TIN, 0, 1.3 - l / 2 + .6, z); return g; };
+const G = new T.Group(), P = {}, LET = c => String.fromCharCode(64 + c);
 const add = (k, f) => { const g = new T.Group(); f(g); G.add(g); P[k] = g; };
+const face = (x, under) => { const Z = z => 25 + (under ? -z : z), ring = (px, py, a, b, c, d) => { x.fillStyle = c; x.beginPath(); x.arc(px, py, a, 0, 7); x.fill(); x.fillStyle = d; x.beginPath(); x.arc(px, py, b, 0, 7); x.fill(); };
+  for (let c = 1; c <= 24; c++) { for (let r = 1; r <= 18; r++) ring(35 + hx(c), Z(hz(r)), .92, .5, '#e9ecea', '#0b2018'); say(x, LET(c), 35 + hx(c), Z(-23.6), 1.25, '#bfe6d2', 'center', under ? PI : 0); }
+  x.fillStyle = '#e8d9a0'; for (const e of [2.7, 67.3]) for (let r = 2; r <= 17; r++) { x.beginPath(); x.roundRect(e - 1.5, Z(hz(r)) - .85, 3, 1.7, .85); x.fill(); } for (const a of [2.7, 67.3]) for (const b of [2.7, 47.3]) ring(a, b, 1.45, 1.1, '#cfe3d8', '#0b2018'); };
+add('board', q => pcb(q, 70, 50, 0x0b6b47, x => face(x), 1.6, x => face(x, true)));
+add('ruler', q => { for (const s of [1, -1]) { const t = put(q, new T.PlaneGeometry(84, 62), M(0xffffff, .6, 0, { transparent: true, map: tex(84, 62, x => { for (let c = 1; c <= 24; c++) for (const y of [2.6, 59.4]) say(x, LET(c), 42 + hx(c), y, 2.1, '#ffc857'); for (let r = 1; r <= 18; r++) for (const sx of [3.4, 80.6]) say(x, String(19 - r), sx, 31 + s * hz(r), 1.8, '#7cf29a'); }) }), 0, s > 0 ? -.2 : -1.4, 0); t.rotation.x = -s * PI / 2; t.castShadow = false; } });
 add('marks', q => { const t = put(q, new T.PlaneGeometry(70, 50), M(0xffffff, .5, 0, { transparent: true, map: tex(70, 50, x => { for (const k in RAIL) { const [a, b, r] = RAIL[k], X = 35 + hx(a) - 1.2, w = hx(b) - hx(a) + 2.4; x.strokeStyle = COL[k]; x.lineWidth = .5; x.strokeRect(X, 25 + hz(r) - 1.2, w, 2.4); } }) }), 0, .06, 0); t.rotation.x = -PI / 2; t.castShadow = false; });
 add('sockEsp', q => { strip(q, C0, 15, SB, 1); strip(q, C0, 15, SF, 1); }); add('sockDrv', q => { for (const d of DRV) for (const r of d) strip(q, DC, 6, r, 1); });
 add('joints', q => { for (const r of [SB, SF]) for (let i = 0; i < 15; i++) joint(q, C0 + i, r); for (const d of DRV) for (const r of d) for (let i = 0; i < 6; i++) joint(q, DC + i, r); });
@@ -27,13 +32,13 @@ add('esp', q => { const e = esp(); e.position.set(hx(C0 + 7), 10.1, hz(8)); q.ad
 /* loose pieces on the table */
 const loose = {}, tags = [], HOLE = M(0x050506, .9), lay = (k, f) => { const g = new T.Group(); f(g, (t, q, x, y, z) => tags.push([t, q, new T.Vector3(x, y, z), k])); loose[k] = g; };
 const sock = (g, n, x, z) => { const q = new T.Group(); q.position.set(x, 0, z); for (let i = 0; i < n; i++) { const a = (i + .5) * 2.54; put(q, box(2.44, 2.5, 8.5), BLK, a, 1.25, 0); put(q, box(1.1, 1.1, .2), HOLE, a, 1.25, 4.2); put(q, box(.5, .3, 3.2), GLD, a, 1.25, -5.8); } g.add(q); return q; };
-lay('whole', (g, tag) => { const e = esp(); e.position.set(74, 9, -22); g.add(e); tag('ESP32, 30 pins', e, 0, 6, -18); for (const s of [0, 1]) { const d = drv(); d.position.set(-86 + s * 26, 9, -22); g.add(d); if (s) tag('2 motor drivers', d, -13, 6, -15); const c = cap(); c.rotation.x = -PI / 2; c.position.set(30 + s * 16, 5, 74); g.add(c); if (s) tag('2 capacitors, 470uF', c, -6, 0, 18); } const q = sock(g, 40, -104, 56); sock(g, 40, -104, 74); tag('2 socket strips, 40 holes', q, 50, 4, -12); });
+lay('whole', (g, tag) => { const e = esp(); e.position.set(74, 9, -22); g.add(e); tag('ESP32, 30 pins', e, 0, 6, -18); for (const s of [0, 1]) { const d = drv(); d.position.set(-86 + s * 26, 9, -22); g.add(d); if (s) tag('2 motor drivers', d, -13, 6, -15); const c = cap(); c.rotation.x = -PI / 2; c.position.set(30 + s * 16, 5, 74); g.add(c); if (s) tag('2 capacitors, 330uF', c, -6, 0, 18); } const q = sock(g, 40, -104, 56); sock(g, 40, -104, 74); tag('2 socket strips, 40 holes', q, 50, 4, -12); });
 lay('cut', (g, tag) => { [[15, -62, 52], [15, -18, 52], [6, 26, 52], [6, -62, 78], [6, -40, 78], [6, -18, 78], [18, 4, 78]].forEach(([n, x, z], i) => tag(i == 6 ? 'left over' : n + ' holes', sock(g, n, x, z), n * 1.27, 4, 9)); });
 const b0 = ['board', 'ruler'], b1 = [...b0, 'sockEsp'], b2 = [...b1, 'sockDrv'], b3 = [...b2, 'joints', 'marks'], b4 = [...b3, 'rails'], b5 = [...b4, 'caps'], b6 = [...b5, 'links'], rl = y => [['5V', hx(4), y, hz(15)], ['BAT', hx(13), y, hz(15)], ['GND', hx(9), y, hz(17)]];
 const STEPS = [
-  { on: ['board'], loose: 'whole', z: -22, view: [230, 150, 18], lab: [['Solder board', 0, 4, -30]] },
+  { on: ['board'], loose: 'whole', z: -22, view: [230, 150, 18], lab: [['Solder board, letters at the back', 0, 4, -31]] },
   { on: b0, loose: 'cut', z: -22, view: [150, 156, 28] },
-  { on: [...b1, 'esp'], lab: [['USB to the left', hx(2), 17, hz(8)], ['Row 3', hx(20), 6, hz(3)], ['Row 13', hx(20), 6, hz(13)]] },
+  { on: [...b1, 'esp'], lab: [['USB to the left', hx(2), 17, hz(8)], ['Row 16', hx(20), 6, hz(3)], ['Row 6', hx(20), 6, hz(13)]] },
   { on: [...b2, 'esp', 'drv'], lab: [['Front driver', hx(21.5), 15, hz(5)], ['Rear driver', hx(21.5), 15, hz(13)]] },
   { on: b3, flip: 1, hot: ['joints'], lab: [['ESP32 legs', hx(9), -5, hz(8)], ['Driver legs', hx(21.5), -5, hz(5)]] },
   { on: b4, flip: 1, hot: ['rails'], lab: rl(-6) },
