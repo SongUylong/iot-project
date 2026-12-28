@@ -1,58 +1,21 @@
-import * as T from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { T, PI, M, BLK, PLA, TIN, GLD, CHIP, SOL, WHT, box, cyl, put, tex, say, pcb, pad, smd, redraw, makeMat, makeStage } from './kit.js';
+import { makeBoard, pinAt, J1, J3, USED, RAIL } from './board.js';
 /* Real sizes in mm. x = right, y = up, z = towards you. */
-const PI = Math.PI, stage = document.getElementById('stage');
-const M = (c, r = .6, m = 0, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });
-const BLK = M(0x17171b, .55), PLA = M(0x24242a, .7), TIN = M(0xb4b8bf, .3, .95), GLD = M(0xe0b04a, .3, .95), CHIP = M(0x111114, .4), SOL = M(0xb0b4bb, .35, .9), WHT = M(0xf2f2ee, .5);
-const box = (w, h, d, r = 0) => r ? new RoundedBoxGeometry(w, h, d, 3, r) : new T.BoxGeometry(w, h, d), cyl = (r, h, n = 32, r2 = r) => new T.CylinderGeometry(r, r2, h, n);
-const put = (g, geo, m, x = 0, y = 0, z = 0) => { const a = new T.Mesh(geo, m); a.position.set(x, y, z); a.castShadow = a.receiveShadow = true; g.add(a); return a; };
-
-const ren = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = .82;
-stage.prepend(ren.domElement);
-const sc = new T.Scene(); sc.background = new T.Color(0x15102b);
-const pm = new T.PMREMGenerator(ren); sc.environment = pm.fromScene(new RoomEnvironment(), .04).texture; sc.environmentIntensity = .55;
-const cam = new T.PerspectiveCamera(30, 1, 5, 4000), ctl = new OrbitControls(cam, ren.domElement);
-ctl.minDistance = 45; ctl.maxDistance = 900; ctl.maxPolarAngle = 1.45; ctl.zoomToCursor = true;
-const sun = new T.DirectionalLight(0xfff3e2, 2.7); sun.position.set(-150, 330, 140); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { left: -230, right: 230, top: 180, bottom: -180, near: 50, far: 800 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .12; sun.shadow.radius = 4; sc.add(sun);
-
-/* printed names, drawn on the boards */
-const S = 24;
-const tex = (w, d, draw) => { const c = document.createElement('canvas'); c.width = w * S; c.height = d * S; const x = c.getContext('2d'); x.scale(S, S); x.textBaseline = 'middle'; draw(x, w, d); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-const say = (x, s, px, py, size = 1.5, col = '#f4f4f4', al = 'center', rot = 0) => { x.save(); x.translate(px, py); x.rotate(rot); x.fillStyle = col; x.font = `700 ${size}px Cove,Menlo,monospace`; x.textAlign = al; x.fillText(s, 0, 0); x.restore(); };
-/* a circuit board with its top at y=0 */
-const pcb = (g, w, d, col, draw, th = 1.6) => { const side = M(col, .5), t = tex(w, d, (x) => { x.fillStyle = '#' + new T.Color(col).getHexString(); x.fillRect(0, 0, w, d); draw && draw(x, w, d); }); const top = M(0xffffff, .45, .05, { map: t }); return put(g, box(w, th, d), [side, side, top, side, side, side], 0, -th / 2, 0); };
-const pad = (x, px, py, r = .85, c = '#d8b25a') => { x.fillStyle = c; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); x.fillStyle = '#1a1a1a'; x.beginPath(); x.arc(px, py, r * .5, 0, 7); x.fill(); };
-const smd = (g, x, z, w = 1.6, d = .8, c = CHIP) => { put(g, box(w, .6, d), c, x, .3, z); put(g, box(w * .22, .64, d), SOL, x - w * .4, .32, z); put(g, box(w * .22, .64, d), SOL, x + w * .4, .32, z); };
-const pinUp = (g, x, z, base = 1, h = 6) => { put(g, box(2.5, 2.5, 2.5), BLK, x, 1.25 * base, z); put(g, box(.64, h + 2.5, .64), GLD, x, (h + 2.5) / 2, z); };
+const stage = document.getElementById('stage'), { ren, sc, cam, ctl } = makeStage(stage, 230);
 
 export const parts = [], P = {};
 const part = (k, n, img, x, z, y, build) => { const g = new T.Group(); g.position.set(x, y, z); const pins = {}; build(g, pins); sc.add(g); const w = {}; for (const p in pins) { const [a, b, c, dir] = pins[p]; w[p] = { p: new T.Vector3(a + x, b + y, c + z), d: new T.Vector3(...dir) }; } const o = { k, n, img, g, pins: w }; g.userData.k = k; parts.push(o); P[k] = o; return o; };
 const UP = [0, 1, 0];
 
-/* table: a cutting mat, 1 cm squares */
-const mat = put(new T.Group(), box(470, 3, 330, 1.4), [0, 0, 1, 0, 0, 0].map(i => i ? M(0xffffff, .85, 0, { map: tex(47, 33, (x, w, d) => { x.fillStyle = '#1d1838'; x.fillRect(0, 0, w, d); x.strokeStyle = '#2a2350'; x.lineWidth = .035; for (let i = 0; i <= w; i++) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, d); x.stroke(); } for (let i = 0; i <= d; i++) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); } x.lineWidth = .08; x.strokeStyle = '#40357a'; for (let i = 0; i <= w; i += 5) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, d); x.stroke(); } for (let i = 0; i <= d; i += 5) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); } }) }) : M(0x1d1838, .9)), 0, -1.5, 8);
-sc.add(mat);
+const mat = makeMat(); sc.add(mat);
 
-/* ESP32-S3 on the solder board, with three shared rows */
-export const J1 = '3V3 3V3 RST 4 5 6 7 15 16 17 18 8 3 46 9 10 11 12 13 14 5V GND'.split(' '), J3 = 'GND TX RX 1 2 42 41 40 39 38 37 36 35 0 45 48 47 21 20 19 GND GND'.split(' ');
-const px = i => 26.67 - i * 2.54, rows = { '5V': 6, '3V3': 5, GND: 12 }, slots = {};
+/* ESP32-S3 on the solder board, exactly as made in "Build from zero, part 1" */
+const rows = Object.fromEntries(Object.entries(RAIL).map(([k, [a, b]]) => [k, b - a + 1])), slots = {};
 part('esp', 'ESP32-S3 on the solder board', 98, 0, 0, 9, (g, pins) => {
-  pcb(g, 70, 50, 0x101418, (x) => { for (let i = 0; i < 26; i++) for (let j = 0; j < 18; j++) pad(x, 35 + (i - 12.5) * 2.54, 25 + (j - 8.5) * 2.54, .8, '#cfd3d8'); x.fillStyle = '#101418'; x.fillRect(2.4, 43, 65, 5.4); x.fillStyle = '#ff5d73'; x.fillRect(3.4, 43.6, 15.3, 1.1); x.fillStyle = '#ff9f5a'; x.fillRect(19.2, 43.6, 12.5, 1.1); x.fillStyle = '#9a8fd0'; x.fillRect(32, 43.6, 30.3, 1.1); say(x, '5V', 11, 46.7, 3, '#ff8b9b'); say(x, '3V3', 25.4, 46.7, 3, '#ffb27a'); say(x, 'GND', 47, 46.7, 3, '#c3b9f5'); });
+  const b = makeBoard(); g.add(b.g); b.P.ruler.visible = false;
   for (const sx of [-32, 32]) for (const sz of [-22, 22]) put(g, cyl(2, 7.4), WHT, sx, -5.3, sz);
-  const e = new T.Group(); e.position.set(0, 10.1, -8); g.add(e);
-  const nm = (x, L, y, s) => L.forEach((v, i) => { pad(x, 31.5 + px(i), y); say(x, v, 31.5 + px(i), y + s * 2.9, v.length > 2 ? 1.12 : 1.45, '#fff', 'center', -PI / 2); });
-  pcb(e, 63, 28, 0x15151a, (x) => { nm(x, J1, 1.3, 1); nm(x, J3, 26.7, -1);  say(x, 'USB', 4.5, 14, 1.2, '#fff', 'center', -PI / 2); }, 1.4);
-  put(e, box(18, 3.1, 17.4, .5), TIN, 17.4, 1.55, 0); put(e, box(6.4, .8, 18), M(0x1d1d22, .6), 29.6, .4, 0);
-  const lb = put(e, new T.PlaneGeometry(16, 15), M(0xffffff, .4, .5, { map: tex(16, 15, (x) => { x.fillStyle = '#c9ccd1'; x.fillRect(0, 0, 16, 15); say(x, 'ESP32-S3-WROOM-1', 8, 5, 1.35, '#333'); say(x, 'MCN16R8', 8, 8, 1.6, '#333'); say(x, 'FCC ID', 8, 11, 1, '#555'); }) }), 17.4, 3.13, 0); lb.rotation.x = -PI / 2;
-  for (const z of [-6.2, 6.2]) { const u = put(e, box(7.6, 3.2, 9, 1.3), TIN, -29.4, 1.7, z); put(e, box(.3, 1.7, 6.6, .1), CHIP, -33.25, 1.7, z); }
-  for (const z of [-6, 6]) { put(e, box(3.6, 1.6, 3.6, .3), TIN, -13, .8, z * .62); put(e, cyl(.95, .7), WHT, -13, 1.9, z * .62); } put(e, box(5, 1.6, 5, .3), WHT, -4.5, .8, -5); put(e, box(5, 1, 5), CHIP, -20.5, .5, -1.5); put(e, box(4, .9, 4), CHIP, -4, .45, 3); for (const [a, b] of [[-22, 6], [-19, 6], [-9, 7], [-7, 1], [1, 6], [1, -6], [-22, -7], [2, 2]]) smd(e, a, b);
-  for (const z of [-12.7, 12.7]) { put(g, box(56, 8.5, 2.5), BLK, 0, 4.25, -8 + z); for (let i = 0; i < 22; i++) { put(e, cyl(.75, .9, 10), SOL, px(i), .4, z); } }
-  J1.forEach((v, i) => { pinUp(g, px(i), -23.3); if (/^\d+$/.test(v)) pins[v] = [px(i), 5.5, -23.3, UP]; }); J3.forEach((v, i) => { pinUp(g, px(i), 7.4); if (/^\d+$/.test(v)) pins[v] = [px(i), 5.5, 7.4, UP]; });
-  let i = 0; for (const r in rows) { slots[r] = []; for (let k = 0; k < rows[r]; k++, i++) { const x = -30.5 + i * 2.65; pinUp(g, x, 16.2); pins[r + '#' + k] = [x, 5.5, 16.2, UP]; slots[r].push(r + '#' + k); } }
+  for (const v of [...USED, '21b', '47b']) pins[v] = [...pinAt(v), UP];
+  for (const r in rows) { slots[r] = []; for (let k = 0; k < rows[r]; k++) { const n = r + '#' + k; pins[n] = [...pinAt(n), UP]; slots[r].push(n); } }
 });
 
 /* devices */
@@ -73,7 +36,7 @@ const C = { r: 0xe23b4e, k: 0x2c2a36, y: 0xf2c230, g: 0x3fbf62, b: 0x35a7e8, p: 
 const NET = [['mic', 'VDD', '3V3', 'r'], ['mic', 'GND', 'GND', 'k'], ['mic', 'L/R', 'GND', 'k'], ['mic', 'WS', '4', 'y'], ['mic', 'SCK', '5', 'g'], ['mic', 'SD', '6', 'b'],
 ['amp', 'VIN', '5V', 'r'], ['amp', 'GND', 'GND', 'k'], ['amp', 'DIN', '7', 'p'], ['amp', 'BCLK', '15', 'o'], ['amp', 'LRC', '16', 'v'],
 ['knob', '+', '3V3', 'r'], ['knob', 'GND', 'GND', 'k'], ['knob', 'CLK', '1', 'g'], ['knob', 'DT', '2', 'b'], ['knob', 'SW', '8', 'y'],
-['screen', 'VCC', '3V3', 'r'], ['screen', 'GND', 'GND', 'k'], ['screen', 'CS', '41', 'o'], ['screen', 'RESET', '45', 'v'], ['screen', 'DC', '40', 'p'], ['screen', 'SDI', '47', 'g'], ['screen', 'SCK', '21', 'y'], ['screen', 'LED', '42', 'b'], ['screen', 'T_CLK', '21', 'y'], ['screen', 'T_DIN', '47', 'g'], ['screen', 'T_CS', '14', 'w'], ['screen', 'T_DO', '13', 'n'], ['screen', 'T_IRQ', '12', 'v'],
+['screen', 'VCC', '3V3', 'r'], ['screen', 'GND', 'GND', 'k'], ['screen', 'CS', '41', 'o'], ['screen', 'RESET', '45', 'v'], ['screen', 'DC', '40', 'p'], ['screen', 'SDI', '47', 'g'], ['screen', 'SCK', '21', 'y'], ['screen', 'LED', '42', 'b'], ['screen', 'T_CLK', '21b', 'y'], ['screen', 'T_DIN', '47b', 'g'], ['screen', 'T_CS', '14', 'w'], ['screen', 'T_DO', '13', 'n'], ['screen', 'T_IRQ', '12', 'v'],
 ['red', 'A', '0', 'p'], ['red', 'B', 'GND', 'k'], ['blue', 'A', '9', 'b'], ['blue', 'B', 'GND', 'k'], ['led', '4-7VDC', '5V', 'r'], ['led', 'GND', 'GND', 'k'], ['led', 'DIN', '18', 'y'],
 ['speaker', '+', 'amp:SPK+', 'r'], ['speaker', '-', 'amp:SPK-', 'k'], ['usb', 'red', 'sw:in', 'r'], ['sw', 'out', '5V', 'r'], ['usb', 'black', 'GND', 'k'], ['caps', '+0', '5V', 'r'], ['caps', '+1', '5V', 'r'], ['caps', '-0', 'GND', 'k'], ['caps', '-1', 'GND', 'k']];
 const used = { '5V': 0, '3V3': 0, GND: 0 }, need = {};
@@ -93,9 +56,6 @@ NET.forEach(([dk, dp, to, c], i) => {
   if (dk == 'led' && dp == 'DIN') { const u = .22, q = cv.getPointAt(u), t = cv.getTangentAt(u), r = new T.Group(); r.position.copy(q); r.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), t); put(r, cyl(1.25, 6.4, 24), M(0x7fc4e6, .45)); for (const [y, col] of [[-2, 0xe07b28], [-1, 0xe07b28], [0, 0x1a1a1a], [1, 0x1a1a1a], [2.2, 0x7a4a24]]) put(r, cyl(1.3, .5, 24), M(col, .5), 0, y, 0); g.add(r); }
   g.userData.w = i; sc.add(g); const row = rows[to] ? to : ''; wires.push({ i, g, dk, dp, to, row, far, c: '#' + C[c].toString(16).padStart(6, '0'), a: a.p, b: B, share, cv });
 });
-/* short links that feed the shared rows from the ESP32 */
-{ const g = P.esp.g, link = (x, z, row, col) => { const e = P.esp.pins[row + '#' + (row == '3V3' ? 4 : row == '5V' ? 5 : 6)].p, c = new T.CatmullRomCurve3([new T.Vector3(x, 1, z), new T.Vector3(x, 2.2, z + (z < 0 ? -1.6 : 1.6)), new T.Vector3((x + e.x) / 2, 1.6, z < 0 ? 12.4 : 12), new T.Vector3(e.x, 1.4, 13.6), new T.Vector3(e.x, .6, 15)]); return c; }; }
-
 /* selection */
 export const st = { part: '', wire: -1 };
 const orig = new Map(), ghosts = new Map(); sc.traverse(o => { if (o.isMesh && o !== mat) orig.set(o, o.material); });
@@ -106,7 +66,7 @@ function paint() { for (const w of wires) dim(w.g, !touches(w)); const on = new 
 let raf = 0, anim = 0; const draw = () => { raf ||= requestAnimationFrame(() => { raf = 0; ren.render(sc, cam); label(); }); }; ctl.addEventListener('change', draw); window.addEventListener('redraw', draw);
 const lay = document.getElementById('lay'), V = new T.Vector3();
 const at = p => { V.copy(p).project(cam); return [(V.x + 1) / 2 * stage.clientWidth, (1 - V.y) / 2 * stage.clientHeight]; };
-function label() { const L = []; if (st.wire >= 0) { const w = wires[st.wire]; L.push([w.dp.replace(/^([+-])\d$/, '$1 leg').replace(/^A$/, 'one leg').replace(/^B$/, 'other leg'), w.a, 'a'], [w.far ? P[w.to.split(':')[0]].n : (w.row ? w.row + ' row' : 'pin ' + w.to), w.b, 'b']); } else for (const p of parts) if (!st.part || p.k == st.part || p.k == 'esp') { const b = new T.Box3().setFromObject(p.g), c = b.getCenter(new T.Vector3()); c.y = b.max.y + 4; c.z = b.min.z; L.push([p.n.replace(', back side up', '').replace(' on the solder board', ''), c, 'p', p.k]); }
+function label() { const L = []; if (st.wire >= 0) { const w = wires[st.wire]; L.push([w.dp.replace(/^([+-])\d$/, '$1 leg').replace(/^A$/, 'one leg').replace(/^B$/, 'other leg'), w.a, 'a'], [w.far ? P[w.to.split(':')[0]].n : (w.row ? w.row + ' row' : 'pin ' + w.to.replace('b', ', second')), w.b, 'b']); } else for (const p of parts) if (!st.part || p.k == st.part || p.k == 'esp') { const b = new T.Box3().setFromObject(p.g), c = b.getCenter(new T.Vector3()); c.y = b.max.y + 4; c.z = b.min.z; L.push([p.n.replace(', back side up', '').replace(' on the solder board', ''), c, 'p', p.k]); }
   const seen = [], cw = stage.clientWidth < 620 ? 6.8 : 8; lay.innerHTML = L.map(([t, p, c, k]) => { const [x, y] = at(p), hw = t.length * cw / 2 + 7; if (c == 'p') { if (x - hw < 0 || x + hw > stage.clientWidth || seen.some(q => Math.abs(q[0] - x) < q[2] + hw && Math.abs(q[1] - y) < 24)) return ''; seen.push([x, y, hw]); } return `<button class="${c}" ${k ? `data-part="${k}"` : 'tabindex="-1"'} style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px">${t}</button>`; }).join(''); }
 function fly(p, t, ms = 700) { cancelAnimationFrame(anim); const p0 = cam.position.clone(), t0 = ctl.target.clone(), s = performance.now(); if (matchMedia('(prefers-reduced-motion:reduce)').matches) ms = 1; if (ms <= 1) { cam.position.copy(p); ctl.target.copy(t); ctl.update(); return draw(); } const f = n => { const u = Math.max(0, Math.min(1, (n - s) / ms)), q = u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2; cam.position.lerpVectors(p0, p, q); ctl.target.lerpVectors(t0, t, q); ctl.update(); draw(); if (u < 1) anim = requestAnimationFrame(f); }; anim = requestAnimationFrame(f); }
 const frame = (b, dir, pad = 1.12) => { const c = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()), a = stage.clientWidth / stage.clientHeight, h = Math.max(s.z * Math.abs(dir.y) + s.y, s.x / a, 26) / 2 * pad, d = h / Math.tan(cam.fov * PI / 360) + s.y * .4; return [c.clone().addScaledVector(dir.clone().normalize(), d), c]; };
@@ -116,5 +76,5 @@ export function wire(i) { st.part = ''; st.wire = i; paint(); if (i < 0) return 
 let dn; const el = ren.domElement; el.addEventListener('pointerdown', e => dn = [e.clientX, e.clientY]); el.addEventListener('pointerup', e => { if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 6) return; const r = el.getBoundingClientRect(), c = new T.Raycaster(); c.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam); for (const h of c.intersectObjects([...parts.map(p => p.g), ...wires.map(w => w.g)], true)) { if ([].concat(h.object.material)[0].opacity < .5) continue; let o = h.object; while (o && o.userData.k == null && o.userData.w == null) o = o.parent; if (o) return dispatchEvent(new CustomEvent('picked', { detail: o.userData })); } dispatchEvent(new CustomEvent('picked', { detail: {} })); });
 let own = false; ctl.addEventListener('start', () => own = true); new ResizeObserver(() => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!own && !st.part && st.wire < 0) home(1); draw(); }).observe(stage);
 /* the names are drawn with the page font, so draw them again when it is ready */
-document.fonts.load('700 20px Cove').then(() => { sc.traverse(o => { for (const m of [].concat(o.material || [])) if (m.map?.isCanvasTexture) m.map.needsUpdate = true; }); draw(); });
+document.fonts.load('700 20px Cove').then(() => { redraw(sc); draw(); });
 window.W = { parts, wires, st, pick, wire, home, need, rows, J1, J3, draw };
