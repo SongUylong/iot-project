@@ -39,6 +39,7 @@ Z=../../site/dist/racer-build
 mkdir -p "$Z"
 bun build car1.js --minify --target=browser --format=iife --outfile="$Z/car1.js" >/dev/null
 cp car1.html "$Z/index.html"
+cp checker.js "$Z/checker.js"
 echo "done: racer-build"
 # Car, parts 2 to 4: power, motors, lights
 bun checkwires.mjs

@@ -17,7 +17,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}td,th{t
 <div id="top"><div id="stage"><div id="lay"></div><p id="side2"></p><div id="pl"><button id="pb">Play</button><div id="prog"><i></i></div><button id="hv">Reset view</button></div></div><aside id="side"></aside></div>
 <main><h2>Part 4: lights and charging</h2><p class="in">This part adds the lights, the battery check and charging. After this, all the wiring is done.</p><h3>All steps</h3><ul class="sl" id="list"></ul><h3>The whole build</h3><div class="pt"><a class="" href="../"><b>1. Solder board</b><span>ESP32, drivers, power rows</span></a><a class="" href="../power/"><b>2. Power</b><span>Batteries, fuse, protection, 5V</span></a><a class="" href="../motors/"><b>3. Motors</b><span>Driver wires and 4 motors</span></a><a class="now" href="../lights/"><b>4. Lights and charging</b><span>You are here</span></a><div><b>5. First drive</b><span>Software and Xbox controller, not made yet</span></div><div><b>6. Body</b><span>Measure, print, put on, not made yet</span></div></div></main>
 <script src="../car2.js"></script><script>
-const $=i=>document.getElementById(i),N=B1.STEPS.length;let cur=0,done={};try{const s=JSON.parse(localStorage.racerBuild4||'{}');done=s.done||done;cur=Math.min(N-1,s.cur??cur)}catch(e){}
+const $=i=>document.getElementById(i),N=B1.STEPS.filter(s=>!s.hide).length;let cur=0,done={};try{const s=JSON.parse(localStorage.racerBuild4||'{}');done=s.done||done;cur=Math.min(N-1,s.cur??cur)}catch(e){}
 const save=()=>{try{localStorage.racerBuild4=JSON.stringify({done,cur})}catch(e){}};
 const X=B1.X,li=a=>`<ol class="do">${a.map(x=>`<li>${x}</li>`).join('')}</ol>`;
 function side(){$('side').innerHTML=`<p class="n">Part 4, step ${cur+1} of ${N}</p><h2>${X[cur][0]}</h2>${X[cur][1]}<div class="nx"><button data-go="-1" ${cur?'':'disabled'}>Back</button><button class="go" data-ok="1">${cur<N-1?'Done, next step':'Part 4 is done'}</button></div>`;$('side2').textContent=B1.STEPS[cur].flip?'Underside: letters run from X to A':'Top: letters run from A to X';$('list').innerHTML=X.map((x,i)=>`<li><button class="${done[i]?'on':''}" data-st="${i}" aria-pressed="${i==cur}"><i></i>${i+1}. ${x[0]}</button></li>`).join('')}
@@ -28,4 +28,4 @@ const bar=$('prog'),seek=e=>{const r=bar.getBoundingClientRect();B1.pause();B1.a
 addEventListener('guide',e=>{const[u,on]=e.detail;bar.style.setProperty('--u',(u*100).toFixed(1)+'%');$('pb').textContent=on?'Pause':u>=1?'Play again':'Play'});
 $('pb').onclick=()=>B1.toggle();$('hv').onclick=()=>B1.home();bar.onpointerdown=e=>{bar.setPointerCapture(e.pointerId);seek(e);bar.onpointermove=seek};bar.onpointerup=bar.onpointercancel=()=>bar.onpointermove=null;
 B1.step(cur);side();
-</script></body></html>
+</script><script src="../checker.js"></script></body></html>

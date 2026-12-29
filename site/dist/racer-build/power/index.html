@@ -76,4 +76,4 @@ const bar=$('prog'),seek=e=>{const r=bar.getBoundingClientRect();B1.pause();B1.a
 addEventListener('guide',e=>{const[u,on]=e.detail;bar.style.setProperty('--u',(u*100).toFixed(1)+'%');$('pb').textContent=on?'Pause':u>=1?'Play again':'Play'});
 $('pb').onclick=()=>W?walk():B1.toggle();$('hv').onclick=()=>B1.home();bar.onpointerdown=e=>{bar.setPointerCapture(e.pointerId);seek(e);bar.onpointermove=seek};bar.onpointerup=bar.onpointercancel=()=>bar.onpointermove=null;
 B1.step(cur);side();{const m=location.hash.match(/^#fix-(\w+)$/);if(m&&WAY[m[1]]){W=m[1];wiz();walk()}}
-</script></body></html>
+</script><script src="../checker.js"></script></body></html>

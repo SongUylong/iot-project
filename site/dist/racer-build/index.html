@@ -17,7 +17,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}td,th{t
 <div id="top"><div id="stage"><div id="lay"></div><p id="side2"></p><div id="pl"><button id="pb">Play</button><div id="prog"><i></i></div><button id="hv">Reset view</button></div></div><aside id="side"></aside></div>
 <main><h2>Part 1: the solder board</h2><p class="in">This board holds the ESP32 and the 2 motor drivers. The gold letters A to X are the ones printed on your board. Under the board they run the other way, from X to A, and the picture shows that too. Rows count from 1 to 18.</p><h3>All 11 steps</h3><ul class="sl" id="list"></ul><h3>The whole build</h3><div class="pt"><a class="now" href="./"><b>1. Solder board</b><span>You are here</span></a><a class="" href="power/"><b>2. Power</b><span>Batteries, fuse, protection, 5V</span></a><a class="" href="motors/"><b>3. Motors</b><span>Driver wires and 4 motors</span></a><a class="" href="lights/"><b>4. Lights and charging</b><span>4 lights, battery check, first charge</span></a><div><b>5. First drive</b><span>Software and Xbox controller, not made yet</span></div><div><b>6. Body</b><span>Measure, print, put on, not made yet</span></div></div></main>
 <script src="car1.js"></script><script>
-const $=i=>document.getElementById(i),N=B1.STEPS.length;let cur=9,done={0:1,1:1,2:1,3:1,4:1,5:1,6:1,7:1,8:1};/* Eric's photo shows the wires and capacitors in place: next is the test */try{const s=JSON.parse(localStorage.racerBuild3||'{}');done=s.done||done;cur=Math.min(N-1,s.cur??cur)}catch(e){}
+const $=i=>document.getElementById(i),N=B1.STEPS.filter(s=>!s.hide).length;let cur=9,done={0:1,1:1,2:1,3:1,4:1,5:1,6:1,7:1,8:1};/* Eric's photo shows the wires and capacitors in place: next is the test */try{const s=JSON.parse(localStorage.racerBuild3||'{}');done=s.done||done;cur=Math.min(N-1,s.cur??cur)}catch(e){}
 const save=()=>{try{localStorage.racerBuild3=JSON.stringify({done,cur})}catch(e){}};
 const ok=(t)=>`<div class="box ok"><b>Check</b>${t}</div>`,no=(t)=>`<div class="box no"><b>Careful</b>${t}</div>`,li=a=>`<ol class="do">${a.map(x=>`<li>${x}</li>`).join('')}</ol>`;
 const X=[
@@ -40,4 +40,4 @@ const bar=$('prog'),seek=e=>{const r=bar.getBoundingClientRect();B1.pause();B1.a
 addEventListener('guide',e=>{const[u,on]=e.detail;bar.style.setProperty('--u',(u*100).toFixed(1)+'%');$('pb').textContent=on?'Pause':u>=1?'Play again':'Play'});
 $('pb').onclick=()=>B1.toggle();$('hv').onclick=()=>B1.home();bar.onpointerdown=e=>{bar.setPointerCapture(e.pointerId);seek(e);bar.onpointermove=seek};bar.onpointerup=bar.onpointercancel=()=>bar.onpointermove=null;
 B1.step(cur);side();
-</script></body></html>
+</script><script src="checker.js"></script></body></html>
