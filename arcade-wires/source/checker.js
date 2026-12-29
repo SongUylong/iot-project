@@ -25,7 +25,7 @@ const leave = () => { W = null; xs = false; st = ''; scene = -1; cancelAnimation
 /* the view buttons inside the picture. In the checks the choice is kept, and starts with only the wires of this place */
 const VN = { all: 'All wires', this: 'Only this one', none: 'No wires' }; let see = 'this', step = 'all', volts = 'all', tipsOn = true; try { see = VN[localStorage.racerSee] ? localStorage.racerSee : 'this'; } catch (e) {}
 const vw = Object.assign(document.createElement('div'), { id: 'vw' }); E('stage').append(vw);
-const isV = () => W && (W.g == 'Measure volts' || W.k == 'hot' || W.k == 'b33'), mode = () => !W ? step : isV() ? volts : see;
+const isV = () => W && (W.g == 'Measure volts' || W.all), mode = () => !W ? step : isV() ? volts : see;
 function look() { const m = mode(), p = W && B1.STEPS[W.s].play.list?.[k]; vw.innerHTML = `<div class="sg" role="group" aria-label="Wires in the picture">${Object.keys(VN).map(v => `<button class="${v}" data-see="${v}" aria-pressed="${v == m}">${VN[v]}</button>`).join('')}</div><button class="one" data-see="turn" aria-label="Change which wires you see">${VN[m]}</button>${B1.STEPS[W ? W.s : cur].on.some(o => o == 'dmm' || o == 'probes') ? `<button data-see="tips" aria-pressed="${tipsOn}">${tipsOn ? 'Tips: on' : 'Tips: off'}</button>` : ''}`;
   B1.show({ mode: m, tips: tipsOn, pts: p ? [p[0], p[1]] : [], glow: p ? p[4] || [] : [] }); }
 function seeSet(v) { if (v == 'tips') tipsOn = !tipsOn; else { const m = mode(), o = W ? ['this', 'none', 'all'] : ['all', 'none'], n = v == 'turn' ? o[(o.indexOf(m) + 1) % o.length] : v; if (isV()) volts = n; else if (W) { see = n; try { localStorage.racerSee = n; } catch (e) {} } else step = n; } look(); }
