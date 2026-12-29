@@ -30,9 +30,9 @@ const kids = n => P.dmm.children.filter(o => o.name == n), tips = kids('tip'), l
 const lcdSet = s => { if (s != shown) { shown = s; lcd.userData.go(); } }, near = i => { const d = Math.floor(i); return ang(d) + (i - d) * PI / 10; };
 const dialSet = i => { dial.rotation.y = -near(i); const [x, z] = at(Math.round(i), 24.6); ring.position.set(x, 24.6, z); ring.visible = Math.round(i) != 0; };
 const Q = (x, y, z) => new T.Quaternion().setFromUnitVectors(DOWN, V([x, y, z]).normalize()), LEAN = { 1: [Q(.4, -1, -.75), Q(-.4, -1, -.75)], '-1': [Q(.4, 1, .75), Q(-.4, 1, .75)] };
-/* a check: list = [red tip, black tip, reading, good?, wires it proves, caption]; from and to = dial positions */
+/* a check: list = [red tip, black tip, reading, good?, wires it proves, caption, good range]; from and to = dial positions */
 export const DM = 2.8, LEAD = 1.5;
-export function check(list, { to = OHM, from = to, spot = [-166, -9, 50], scale = .62, size = 1.5, sg = 1, cap = [-60, 24, -76], rest, before, lead = LEAD } = {}) {
+export function check(list, { to = OHM, from = to, spot = [-166, -9, 50], scale = .62, size = 1.5, sg = 1, cap = [-60, 24, -76], rest, before, lead = LEAD, good = [spot[0], spot[1] + sg * 16, spot[2] - sg * (63 * scale + 7)] } = {}) {
   const d = lead + list.length * DM + .2, idle = to == VOLT ? '0.00' : '1', home = rest || [[spot[0] + 34, spot[1] + sg * 3, spot[2] + sg * 6], [spot[0] + 40, spot[1] + sg * 3, spot[2] + sg * 16]];
   const now = t => { const k = Math.floor((t - lead) / DM); return t < lead ? [-1, 0] : [Math.min(k, list.length - 1), t - lead - Math.min(k, list.length - 1) * DM]; };
   const f = t => {
@@ -44,7 +44,7 @@ export function check(list, { to = OHM, from = to, spot = [-166, -9, 50], scale 
     body.updateMatrix(); leads.forEach((l, n) => { const [jx, jz] = JACK[n ? 'black' : 'red'], s = V([jx, 32, jz]).applyMatrix4(body.matrix), e = V([0, 36, 0]).applyMatrix4(tips[n].matrix), dir = V([0, 1, 0]).applyQuaternion(tips[n].quaternion), low = spot[1] + sg * 3, c = new T.CatmullRomCurve3([s, s.clone().add(V([5, sg * 5, 0])), V([s.x + (e.x - s.x) * .5, low + sg * (10 + n * 3), Math[sg > 0 ? 'max' : 'min'](s.z, e.z) + sg * (4 + n * 5)]), e.clone().addScaledVector(dir, 11), e], false, 'centripetal'); l.geometry.dispose(); l.geometry = new T.TubeGeometry(c, 48, .95 * size / 1.5, 8); });
     const on = new Set(k >= 0 && touch ? list[k][4] || [] : []); for (const id of glow) if (!on.has(id)) { P[id].children[0].material = old[id]; glow.delete(id); } for (const id of on) { const w = P[id].children[0]; if (w.material != LIT) { old[id] = w.material; w.material = LIT; glow.add(id); } }
   };
-  const caption = t => { const [k, u] = now(t); return k < 0 ? [] : [[`${k + 1} of ${list.length}: ${list[k][5]}`, ...cap]]; };
+  const caption = t => { const [k, u] = now(t); if (k < 0) return []; const r = list[k][6] || (list[k][2] == '1' ? 'only a 1, or above 50' : '00.0 to 03.0'); return [[`${k + 1} of ${list.length}: ${list[k][5]}`, ...cap], [`Good: ${r}`, ...good, 'good']]; };
   return { play: { d, f }, say: caption };
 }
 const LIT = M(0x7cf29a, .4, 0, { emissive: 0x3fe06a, emissiveIntensity: .8 }), glow = new Set(), old = {};
