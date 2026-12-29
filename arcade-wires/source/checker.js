@@ -16,7 +16,7 @@ const got = c => c.items.filter((_, i) => chk[c.k]?.[i]).length, full = c => got
 const rows = L => [...new Set(L.map(c => c.g))].map(g => `<p class="grp">${g}</p><div class="gl">${L.filter(c => c.g == g).map(c => `<button class="${full(c) ? 'on' : ''}" data-ck="list" data-v="${c.k}"><i></i>${c.n}<em>${got(c)} of ${c.items.length}</em></button>`).join('')}</div>`).join('');
 /* the button in a step, and all lists of this part below the steps */
 const box = Object.assign(document.createElement('div'), { id: 'ckAll' }); E('list').after(box);
-function lists() { const L = C.filter(c => c.step == cur), n = sum(L), m = all(L), at = E('side').querySelector('ol.do');
+function lists() { const L = C.filter(c => c.step == cur), n = sum(L), m = all(L), at = [...E('side').querySelectorAll('ol.do')].find(o => !o.closest('.box'));
   if (L.length && !W && at && !HB.classList.contains('wz')) at.insertAdjacentHTML('afterend', `<div class="ck">` + (n < m ? `<button class="big" data-ck="next" data-v="${cur}">${n ? 'Continue' : 'Check'} one by one (${n} of ${m})</button>` : `<button class="big end" data-ck="list" data-v="${L[0].k}">All ${m} checks are good</button>`) + (L.length > 1 ? rows(L) : '') + '</div>');
   box.innerHTML = `<h3>Check one by one: ${sum(C)} of ${all(C)} good</h3>` + rows(C); }
 let W = null, xs = false, k = 0, st = '', fixTo = null, tw = 0, scene = -1;
