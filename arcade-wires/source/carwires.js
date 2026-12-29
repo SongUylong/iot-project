@@ -10,7 +10,8 @@ export const WIRES = {
   rear: [u('r1', 'F6', 'ESP32 pin 16 (RX2)', 'R4', 'Driver 2, AIN1', 'yellow'), u('r2', 'G6', 'ESP32 pin 17 (TX2)', 'R3', 'Driver 2, AIN2', 'green'), u('r3', 'K6', 'ESP32 pin 21', 'R6', 'Driver 2, BIN1', 'blue'), u('r4', 'N6', 'ESP32 pin 22', 'R7', 'Driver 2, BIN2', 'purple')],
   motors: [['Front left', 'X14', 'AO1', 'X15', 'AO2'], ['Front right', 'X17', 'BO1', 'X16', 'BO2'], ['Rear left', 'X5', 'AO1', 'X6', 'AO2'], ['Rear right', 'X8', 'BO1', 'X7', 'BO2']],
   sense: [u('n1', 'L3', 'the 2 resistors', 'L16', 'ESP32 pin 34', 'green')],
-  lights: [u('l1', 'I6', 'ESP32 pin 18', 'I5', 'white lights', 'white'), u('l2', 'J6', 'ESP32 pin 19', 'J5', 'red lights', 'yellow')] };
+  /* on the back: the resistor of every light is on its long leg */
+  lights: [u('wl', 'E4', '5V row', 'whiteL', 'white lights, resistors', 'red'), u('ws', 'I6', 'ESP32 pin 18', 'whiteS', 'white lights, short legs', 'white'), u('rs', 'J6', 'ESP32 pin 19', 'redL', 'red lights, resistors', 'yellow'), u('rg', 'K2', 'GND row', 'redS', 'red lights, short legs', 'black')] };
 
 /* Every check of part 3, step 6, one place at a time. Holes are the letters on TOP; the red tip is always the first one. ok = must be connected.
    Item: [red hole, name, black hole, name, wire ids that glow] */
@@ -39,5 +40,4 @@ export const BARE = [
 /* part 3 after the motors, and part 4 */
 export const MOTOR = { k: 'motor', n: 'The 4 motors', ok: 1, p: WIRES.motors.map(([m, a, an, b, bn], i) => [a, `${m}, ${an}`, b, `${m}, ${bn}`, []]) };
 export const MGAP = { k: 'mgap', n: 'Between the motor wires', p: [['X18', 'Driver 1, GND', 'X17', 'Front right, BO1'], ['X16', 'Front right, BO2', 'X15', 'Front left, AO2'], ['X14', 'Front left, AO1', 'X13', 'Driver 1, GND'], ['X9', 'Driver 2, GND', 'X8', 'Rear right, BO1'], ['X7', 'Rear right, BO2', 'X6', 'Rear left, AO2'], ['X5', 'Rear left, AO1', 'X4', 'Driver 2, GND']].map(p => [...p, []]) };
-export const BRIDGE = { k: 'bridge', n: 'The 2 small bridges', ok: 1, p: [['I5', 'white lights', 'I6', 'ESP32 pin 18', []], ['J5', 'red lights', 'J6', 'ESP32 pin 19', []]] };
-export const LGAP = { k: 'lgap', n: 'Light wires', p: [['I5', 'white lights', 'J5', 'red lights', []], ['C4', '5V row, row 4', 'I5', 'white lights', []], ['H2', 'GND row, row 2', 'J5', 'red lights', []]] };
+export const LGAP = { k: 'lgap', n: 'Light wires touch nothing else', p: [['I6', 'ESP32 pin 18', 'J6', 'ESP32 pin 19', []], ['H6', 'ESP32 pin 5', 'I6', 'ESP32 pin 18', []], ['J6', 'ESP32 pin 19', 'K6', 'ESP32 pin 21', []], ['I6', 'ESP32 pin 18', 'I4', 'BAT row, row 4', []], ['J6', 'ESP32 pin 19', 'J4', 'BAT row, row 4', []], ['E4', '5V row, row 4', 'E2', 'GND row, row 2', []]] };

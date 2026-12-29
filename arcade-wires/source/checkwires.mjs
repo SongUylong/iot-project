@@ -1,5 +1,5 @@
 /* Checks every wire against the pins of the real parts, the pin plan and the rows. Run: bun checkwires.mjs */
-import { WIRES, U, CHECKS, BARE, MOTOR, MGAP, BRIDGE, LGAP } from './carwires.js';
+import { WIRES, U, CHECKS, BARE, MOTOR, MGAP, LGAP } from './carwires.js';
 const TOP = 'VIN GND 13 12 14 27 26 25 33 32 35 34 VN VP EN'.split(' '), BOT = '3V3 GND 15 2 4 RX2 TX2 5 18 19 21 RX0 TX0 22 23'.split(' ');
 const DL = 'GND PWMB BIN2 BIN1 STBY AIN1 AIN2 PWMA'.split(' '), DR = 'GND BO1 BO2 AO2 AO1 GND VCC VM'.split(' '), pin = {}, L = i => String.fromCharCode(65 + i);
 TOP.forEach((v, i) => pin[L(i) + 16] = 'ESP ' + v); BOT.forEach((v, i) => pin[L(i) + 6] = 'ESP ' + v);
@@ -15,7 +15,7 @@ for (const [a, b] of want) if (find(a) !== find(b)) { bad++; console.log('MISSIN
 const groups = {}; for (const [a] of want) groups[find(a)] = (groups[find(a)] || new Set()).add(a); for (const g in groups) if (groups[g].size > 1) { bad++; console.log('SHORT', [...groups[g]]); }
 const mo = { AO1: 1, AO2: 1, BO1: 1, BO2: 1 }; WIRES.motors.forEach(([n, a, an, b, bn], i) => { const d = i < 2 ? 1 : 2; if (pin[a] !== `D${d} ${an}` || pin[b] !== `D${d} ${bn}`) { bad++; console.log('MOTOR', n, pin[a], pin[b]); } });
 /* the one-by-one checks: every pair must really be joined, or really be apart, and every name must be the pin in that hole */
-const PINS = { ...pin, P16: 'empty', P6: 'empty', I5: 'white', J5: 'red' }; let nc = 0;
+const PINS = { ...pin, P16: 'empty', P6: 'empty', }; let nc = 0;
 const test = (c, joined, names = true) => { for (const [a, an, b, bn] of c.p) { nc++; const x = PINS[a], y = PINS[b]; if (!x || !y) { bad++; console.log('NO PIN', c.k, a, x, b, y); continue; } if (joined(x, y) !== !!c.ok) { bad++; console.log(c.ok ? 'CHECK NOT JOINED' : 'CHECK IS JOINED', c.k, a, x, b, y); }
   if (names) for (const [p, n] of [[x, an], [y, bn]]) if (!(p.startsWith('row') ? n.startsWith(p.slice(4) + ' ') : p.startsWith('ESP') ? n.endsWith('pin ' + p.slice(4)) || n.includes('(' + p.slice(4) + ')') : p == 'empty' ? n == 'empty leg' : n === `Driver ${p[1]}, ${p.slice(3)}`)) { bad++; console.log('CHECK NAME', c.k, p, n); } } };
 const same2 = (x, y) => find(x) === find(y); for (const c of CHECKS) test(c, same2);
@@ -23,7 +23,9 @@ const same2 = (x, y) => find(x) === find(y); for (const c of CHECKS) test(c, sam
 const bare = x => ({ 'ESP VIN': 'row 5V', 'ESP 3V3': 'row 3V3' })[x] || x; for (const c of BARE) test(c, (x, y) => bare(x) === bare(y) || [x, y].join() == 'ESP GND,row GND');
 /* motors: AO1 and AO2 belong to one motor, BO1 and BO2 too */
 const mot = x => /[AB]O[12]$/.test(x) ? x.slice(0, -1) : x; for (const c of [MOTOR, MGAP]) { test(c, (x, y) => mot(x) === mot(y), false); for (const [a, an, b, bn] of c.p) for (const [h, n] of [[a, an], [b, bn]]) if (!n.endsWith(', ' + PINS[h].slice(3))) { bad++; console.log('MOTOR NAME', h, n, PINS[h]); } }
-const lamp = x => ({ white: 'ESP 18', red: 'ESP 19' })[x] || x; for (const c of [BRIDGE, LGAP]) test(c, (x, y) => find(lamp(x)) === find(lamp(y)), false);
+test(LGAP, same2);
+/* every light wire ends at the pin or row of its name: white between 5V and pin 18, red between pin 19 and GND */
+{ const L = Object.fromEntries(WIRES.lights.map(q => [q.id, q])); for (const [id, want, back] of [['wl', 'row 5V', 'T4'], ['ws', 'ESP 18', 'P6'], ['rs', 'ESP 19', 'O6'], ['rg', 'row GND', 'N2']]) if (pin[L[id].a] !== want || U(L[id].a) !== back) { bad++; console.log('LIGHT', id, pin[L[id].a], U(L[id].a)); } }
 const tested = new Set(CHECKS.flatMap(c => c.p.flatMap(p => p[4]))); for (const k of ['drvPower', 'drv3v3', 'standby', 'front', 'rear']) for (const q of WIRES[k]) if (!tested.has('w_' + q.id)) { bad++; console.log('NOT TESTED', q.id); }
 console.log(nc + ' one-by-one board checks');
 for (const [t, b] of [['A16', 'X16'], ['A6', 'X6'], ['B6', 'W6'], ['H2', 'Q2'], ['O6', 'J6']]) if (U(t) !== b) { bad++; console.log('BACK SIDE', t, U(t), b); }
