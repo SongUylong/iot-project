@@ -3,6 +3,7 @@ import { P } from './carboard.js';
 export function makeShow(g) {
   /* one unit = one wire: its objects and the places where it ends */
   const U = []; for (const k in P) { if (k.startsWith('w_')) { const [, a, b] = P[k].children; U.push({ id: k, o: [P[k]], e: [a.position, b.position] }); } }
+  for (const k of ['mbred', 'mbblk']) if (P[k]) U.push({ id: k, o: [P[k]], e: [] });
   P.links?.children.forEach((l, i) => U.push({ id: 'links:' + i, o: [l], e: [l.children[1].position, l.children[2].position] }));
   if (P.mstub) for (let i = 0; i < P.mstub.children.length; i += 2) { const [t, s] = P.mstub.children.slice(i, i + 2); U.push({ id: 'mstub', o: [t, s], e: [s.position] }); }
   const tips = ['dmm', 'probes'].flatMap(k => P[k] ? k == 'dmm' ? P[k].children.filter(o => o.name == 'tip' || o.name == 'lead') : P[k].children : []);
