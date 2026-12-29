@@ -26,6 +26,7 @@ const mot = x => /[AB]O[12]$/.test(x) ? x.slice(0, -1) : x; for (const c of [MOT
 const lamp = x => ({ white: 'ESP 18', red: 'ESP 19' })[x] || x; for (const c of [BRIDGE, LGAP]) test(c, (x, y) => find(lamp(x)) === find(lamp(y)), false);
 const tested = new Set(CHECKS.flatMap(c => c.p.flatMap(p => p[4]))); for (const k of ['drvPower', 'drv3v3', 'standby', 'front', 'rear']) for (const q of WIRES[k]) if (!tested.has('w_' + q.id)) { bad++; console.log('NOT TESTED', q.id); }
 console.log(nc + ' one-by-one board checks');
+for (const [t, b] of [['A16', 'X16'], ['A6', 'X6'], ['B6', 'W6'], ['H2', 'Q2'], ['O6', 'J6']]) if (U(t) !== b) { bad++; console.log('BACK SIDE', t, U(t), b); }
 /* the back GND leg has no wire on the board: with an empty socket it is not GND */
 if ((await Bun.file(new URL('car2.js', import.meta.url)).text()).includes('hole(1, SB)')) { bad++; console.log('EMPTY SOCKET: the back GND hole is not connected, use OUT- or hole(1, SF)'); }
 if (bad) process.exitCode = 1; console.log(bad ? bad + ' problems' : 'all wires match: ' + want.length + ' connections, ' + Object.keys(groups).length + ' separate nets, 8 motor legs');
