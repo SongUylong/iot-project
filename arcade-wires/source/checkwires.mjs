@@ -1,5 +1,5 @@
 /* Checks every wire against the pins of the real parts, the pin plan and the rows. Run: bun checkwires.mjs */
-import { WIRES, U, CHECKS, BARE, MOTOR, MGAP, LGAP } from './carwires.js';
+import { WIRES, U, CHECKS, BARE, MOTOR, MGAP, LGAP, YGAP } from './carwires.js';
 const TOP = 'VIN GND 13 12 14 27 26 25 33 32 35 34 VN VP EN'.split(' '), BOT = '3V3 GND 15 2 4 RX2 TX2 5 18 19 21 RX0 TX0 22 23'.split(' ');
 const DL = 'GND PWMB BIN2 BIN1 STBY AIN1 AIN2 PWMA'.split(' '), DR = 'GND BO1 BO2 AO2 AO1 GND VCC VM'.split(' '), pin = {}, L = i => String.fromCharCode(65 + i);
 TOP.forEach((v, i) => pin[L(i) + 16] = 'ESP ' + v); BOT.forEach((v, i) => pin[L(i) + 6] = 'ESP ' + v);
@@ -23,9 +23,11 @@ const same2 = (x, y) => find(x) === find(y); for (const c of CHECKS) test(c, sam
 const bare = x => ({ 'ESP VIN': 'row 5V', 'ESP 3V3': 'row 3V3' })[x] || x; for (const c of BARE) test(c, (x, y) => bare(x) === bare(y) || [x, y].join() == 'ESP GND,row GND');
 /* motors: AO1 and AO2 belong to one motor, BO1 and BO2 too */
 const mot = x => /[AB]O[12]$/.test(x) ? x.slice(0, -1) : x; for (const c of [MOTOR, MGAP]) { test(c, (x, y) => mot(x) === mot(y), false); for (const [a, an, b, bn] of c.p) for (const [h, n] of [[a, an], [b, bn]]) if (!n.endsWith(', ' + PINS[h].slice(3))) { bad++; console.log('MOTOR NAME', h, n, PINS[h]); } }
-test(LGAP, same2);
+test(LGAP, same2); test(YGAP, same2);
+/* no light pin is used by a driver, the battery check or another light */
+{ const used = ['drvPower', 'drv3v3', 'standby', 'front', 'rear', 'sense'].flatMap(k => WIRES[k].flatMap(q => [q.a, q.b])), mine = WIRES.lights.map(q => q.a).filter(h => pin[h].startsWith('ESP')); if (new Set(mine).size !== mine.length || mine.some(h => used.includes(h))) { bad++; console.log('LIGHT PIN USED TWICE', mine); } }
 /* every light wire ends at the pin or row of its name: white between 5V and pin 18, red between pin 19 and GND */
-{ const L = Object.fromEntries(WIRES.lights.map(q => [q.id, q])); for (const [id, want, back] of [['wl', 'row 5V', 'T4'], ['ws', 'ESP 18', 'P6'], ['rs', 'ESP 19', 'O6'], ['rg', 'row GND', 'N2']]) if (pin[L[id].a] !== want || U(L[id].a) !== back) { bad++; console.log('LIGHT', id, pin[L[id].a], U(L[id].a)); } }
+{ const L = Object.fromEntries(WIRES.lights.map(q => [q.id, q])); for (const [id, want, back] of [['wl', 'row 5V', 'T4'], ['ws', 'ESP 18', 'P6'], ['rs', 'ESP 19', 'O6'], ['rg', 'row GND', 'N2'], ['ol', 'ESP 13', 'V16'], ['or', 'ESP 23', 'J6'], ['og', 'row GND', 'L2']]) if (pin[L[id].a] !== want || U(L[id].a) !== back) { bad++; console.log('LIGHT', id, pin[L[id].a], U(L[id].a)); } }
 const tested = new Set(CHECKS.flatMap(c => c.p.flatMap(p => p[4]))); for (const k of ['drvPower', 'drv3v3', 'standby', 'front', 'rear']) for (const q of WIRES[k]) if (!tested.has('w_' + q.id)) { bad++; console.log('NOT TESTED', q.id); }
 console.log(nc + ' one-by-one board checks');
 for (const [t, b] of [['A16', 'X16'], ['A6', 'X6'], ['B6', 'W6'], ['H2', 'Q2'], ['O6', 'J6']]) if (U(t) !== b) { bad++; console.log('BACK SIDE', t, U(t), b); }
