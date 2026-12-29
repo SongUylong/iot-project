@@ -45,7 +45,7 @@ export function check(list, { to = OHM, from = to, spot = [-166, -9, 50], scale 
     const on = new Set(k >= 0 && (touch || list[k][7] && u > 1.3) ? list[k][4] || [] : []); for (const id of glow) if (!on.has(id)) { tube(id).material = old[id]; glow.delete(id); } for (const id of on) { const w = tube(id); if (w.material != LIT) { old[id] = w.material; w.material = LIT; glow.add(id); } }
   };
   const caption = t => { const [k, u] = now(t); if (k < 0) return []; if (list[k][7]) return [[list[k][5], ...cap]]; const r = list[k][6] || (list[k][2] == '1' ? 'only a 1, or above 50' : '00.0 to 03.0'); return [[(plain ? '' : `${k + 1} of ${list.length}: `) + list[k][5], ...cap], [`Good: ${r}`, ...good, 'good']]; };
-  return { play: { d, f, lead }, say: caption };
+  return { play: { d, f, lead, list }, say: caption };
 }
 /* 'links:1' is one wire inside a group of wires */
 const tube = id => { const [k, n] = id.split(':'), g = P[k]; return n ? g.children[n].children[0] : g.children[0]; };
