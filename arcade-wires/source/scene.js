@@ -69,8 +69,10 @@ for (const id in THICK) { const [c, p] = THICK[id]; addWire(id, curve(p), .82, C
 export const POWER = Object.keys(THICK), INB = POWER.slice(1);
 /* under the board: the bare ends are bent onto the row wire in row A */
 const BENDS = [4, 3, 13, 14]; add('bends', q => BENDS.forEach(c => { const g = new T.Group(); tubeOf(g, curve([[hx(c), .4, rowB], [hx(c), -2.2, rowB], [hx(c), -3, rowB + .7], [hx(c), -3.3, hz(18) - .4], [hx(c), -3.4, hz(18) + 1]]), .42, M(0xd08a4e, .35, .85), 24); const b = put(g, new T.SphereGeometry(1.25, 16, 12), SOL, hx(c), -3, hz(18)); b.scale.y = .8; q.add(g); }));
+/* 470 ohm: yellow, violet, brown, gold */
+export const RINGS = [0xf5cc1d, 0x7b3fc4, 0x6b3a16, 0xc9a23a];
 /* the resistor stands between the DIN pad and its wire */
-const RL = 13.5; if (PART == 5) add('res', q => { const p = PINS['led:DIN'].p, g = new T.Group(); g.position.copy(p); const c = M(0xd8c294, .55), r = (rad, h, m, x) => { put(g, cyl(rad, h, 20), m, x, .5, 0).rotation.z = PI / 2; }; r(.32, RL + .6, TIN, RL / 2); r(1.05, 4.4, c, RL / 2); for (const s of [-1, 1]) r(1.3, 1.5, c, RL / 2 + s * 2.4); [[0xf07a1c, 1.9], [0xf07a1c, .8], [0x6b3a16, -.4], [0xc9a23a, -2.4]].forEach(([k, x]) => r(1.33, .55, M(k, .5), RL / 2 - x)); ball(g, .9); q.add(g); });
+const RL = 13.5; if (PART == 5) add('res', q => { const p = PINS['led:DIN'].p, g = new T.Group(); g.position.copy(p); const c = M(0xd8c294, .55), r = (rad, h, m, x) => { put(g, cyl(rad, h, 20), m, x, .5, 0).rotation.z = PI / 2; }; r(.32, RL + .6, TIN, RL / 2); r(1.05, 4.4, c, RL / 2); for (const s of [-1, 1]) r(1.3, 1.5, c, RL / 2 + s * 2.4); [1.9, .8, -.4, -2.4].map((x, i) => [RINGS[i], x]).forEach(([k, x]) => r(1.33, .55, M(k, .5), RL / 2 - x)); ball(g, .9); q.add(g); });
 /* where a wire ends on the board */
 export const onBoard = to => { const [c, r] = AT(holeOf(to)); return V3([hx(c), r == R.power - 1 ? .5 : 5.5, hz(r)]); };
 const mine = WIRES.filter(w => w[0] == PART && w[5] != 'thick');
