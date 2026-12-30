@@ -86,8 +86,12 @@ const DEFV = id => { const [w, a, b] = P[id].children, j = JW[id]; w.visible = a
 /* one jumper wire goes on: first the plug on the part, then the plug on the board. u in seconds */
 export const JT = 2.5;
 export const plugIn = (id, u) => { const [w, a, b] = P[id].children, { A, B, da, db } = JW[id]; P[id].visible = u > 0; a.position.copy(A).addScaledVector(da, 22 * (1 - seg(u, 0, .7))); w.visible = u > .6; grow(id, .02 + .98 * seg(u, .6, 1.4)); b.visible = u > 1.3; b.position.copy(B).addScaledVector(db, 22 * (1 - seg(u, 1.35, 2))); };
+/* turns the 2 capacitors over, around their long middle line: 0 = stripe on the right, PI = stripe on the left */
+export const capTurn = a => { const i = P.caps.children[0]; i.rotation.z = a; i.position.set(40 + 10.3 * Math.sin(a), FL + 10.3 - 10.3 * Math.cos(a), 74); };
+/* the start of a wire is pulled off its joint, u = 0 to 1 */
+export const loose1 = (id, u) => { const [w, a] = P[id].children, n = w.geometry.index.count, s = Math.floor(n / 60 * .07 * u) * 60; w.geometry.setDrawRange(s, n - s); a.visible = u < .02; };
 /* everything back to its normal place; every scene starts from here */
-export const calm = () => { for (const id in JW) DEFV(id); P.esp.children[0].position.set(...SEAT); P.esp.children[0].rotation.set(0, 0, 0); glow(false); rock(false); st.sw = st.cable = st.mac = null; P.bends.children.forEach(o => { o.visible = true; o.children[1].visible = true; }); for (const k of ['red', 'blue']) if (P[k]) P[k].position.y = 0; };
+export const calm = () => { for (const id in JW) DEFV(id); capTurn(0); P.esp.children[0].position.set(...SEAT); P.esp.children[0].rotation.set(0, 0, 0); glow(false); rock(false); st.sw = st.cable = st.mac = null; P.bends.children.forEach(o => { o.visible = true; o.children[1].visible = true; }); for (const k of ['red', 'blue']) if (P[k]) P[k].position.y = 0; };
 /* ---------- the multimeter ---------- */
 export const SPOT = {}; /* named places that are not a hole */
 export const spot = n => { if (SPOT[n]) return SPOT[n]; const [c, r] = AT(n); return [hx(c), 8.7, hz(r)]; };
