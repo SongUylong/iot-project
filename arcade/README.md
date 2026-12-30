@@ -39,10 +39,10 @@ ESP32-S3 N16R8 board, 2.8" ILI9341 touch screen (MSP2807), INMP441 microphone, M
 |---|---|
 | Microphone | WS 4, SCK 5, SD 6 |
 | Amplifier | DIN 7, BCLK 15, LRC 16 |
-| Screen | CS 41, RESET 45, DC 40, SDI 47, SCK 21, LED 42 |
+| Screen | CS 41, RESET 39, DC 40, SDI 47, SCK 21, LED 42 |
 | Touch | T_CLK 21, T_DIN 47, T_CS 14, T_DO 13, T_IRQ 12 |
 | Knob | CLK 1, DT 2, SW 8 |
-| Buttons | Talk 0, stop 9 |
+| Buttons | Talk 38, stop 17 |
 | Light bar | DIN 18, through 330 ohm |
 
 The microphone, amplifier, screen and talk button use the default pins of the [XiaoZhi firmware](https://github.com/78/xiaozhi-esp32) board `bread-compact-wifi-lcd`. That firmware has to be built for the ILI9341 screen. Touch, the knob, the stop button and the light bar need extra code, which is not written yet.
