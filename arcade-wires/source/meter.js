@@ -18,7 +18,7 @@ add('dmm', q => {
     say(x, 'V\u03a9mA', 12.5, 38, 3.4, '#ff8b8b'); say(x, 'COM', 12.5, 52, 3.4, '#fff'); say(x, '10A', 26, 27.5, 2.6, '#ff6b6b');
   }, 14) }), 0, 24.06, 0); f.rotation.x = -PI / 2; f.castShadow = false;
   for (const [x, z] of [[29, 32], ...Object.values(JACK)]) { put(body, cyl(3.4, .8), BLK, x == 29 ? 29 : x, 24.3, z); }
-  const glass = put(body, new T.PlaneGeometry(50, 21), M(0xffffff, .35, 0, { map: tex(50, 21, x => { x.fillStyle = '#a9bb9f'; x.fillRect(0, 0, 50, 21); if (!shown) return; x.fillStyle = '#141a14'; x.font = '700 17px Cove,Menlo,monospace'; x.textBaseline = 'middle'; x.textAlign = shown == '1' ? 'left' : 'right'; x.fillText(shown, shown == '1' ? 5 : 47, 11.6); }, 10) }), 0, 24.2, -46); glass.rotation.x = -PI / 2; glass.castShadow = false; lcd = glass.material.map;
+  const glass = put(body, new T.PlaneGeometry(50, 21), M(0xffffff, .35, 0, { map: tex(50, 21, x => { x.fillStyle = '#a9bb9f'; x.fillRect(0, 0, 50, 21); if (!shown) return; x.fillStyle = '#141a14'; x.font = '700 17px Cove,Menlo,monospace'; x.textBaseline = 'middle'; const l = /^-?1$/.test(shown); x.textAlign = l ? 'left' : 'right'; x.fillText(shown, l ? 5 : 47, 11.6); }, 10) }), 0, 24.2, -46); glass.rotation.x = -PI / 2; glass.castShadow = false; lcd = glass.material.map;
   dial = new T.Group(); dial.position.set(0, 24, DZ); body.add(dial); put(dial, cyl(17, 4, 48), M(0x0f0f13, .5), 0, 2, 0); put(dial, box(8, 5, 32, 1.5), M(0x202026, .5), 0, 5.5, 0); put(dial, box(1.6, .5, 9), M(0xffc857, .4, 0, { emissive: 0xffa21f, emissiveIntensity: .7 }), 0, 8.1, -10.5);
   ring = put(body, new T.TorusGeometry(4.3, .55, 10, 32), M(0xffc857, .4, 0, { emissive: 0xffa21f, emissiveIntensity: .9 }), 0, 24.6, 0); ring.rotation.x = PI / 2;
   for (const [k, c] of [['red', 0xd8232f], ['black', 0x25252c]]) { const [x, z] = JACK[k]; put(body, cyl(3, 9), M(c, .5), x, 28, z); }
@@ -29,6 +29,8 @@ add('dmm', q => {
 const kids = n => P.dmm.children.filter(o => o.name == n), tips = kids('tip'), leads = kids('lead'), halos = kids('halo');
 const lcdSet = s => { if (s != shown) { shown = s; lcd.userData.go(); } }, near = i => { const d = Math.floor(i); return ang(d) + (i - d) * PI / 10; };
 const dialSet = i => { dial.rotation.y = -near(i); const [x, z] = at(Math.round(i), 24.6); ring.position.set(x, 24.6, z); ring.visible = Math.round(i) != 0; };
+/* sets the dial and the screen by hand, after a check has drawn its own */
+export const byHand = (i, s) => { dialSet(i); lcdSet(s); };
 export const Q = (x, y, z) => new T.Quaternion().setFromUnitVectors(DOWN, V([x, y, z]).normalize()), LEAN = { 1: [Q(.4, -1, -.75), Q(-.4, -1, -.75)], '-1': [Q(.4, 1, .75), Q(-.4, 1, .75)] };
 /* a check: list = [red tip, black tip, reading, good?, wires it proves, caption, good range, tips stay away, dial position for this place, how far the red tip slides along a row]; from and to = dial positions */
 export const DM = 2.8, LEAD = 1.5;
