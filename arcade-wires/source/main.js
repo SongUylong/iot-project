@@ -12,7 +12,7 @@ const mat = makeMat(); sc.add(mat);
 /* ESP32-S3 on the solder board, exactly as made in "Build from zero, part 1" */
 const rows = Object.fromEntries(Object.entries(RAIL).map(([k, [a, b]]) => [k, b - a + 1])), slots = {};
 part('esp', 'ESP32-S3 on the solder board', 98, 0, 0, 9, (g, pins) => {
-  const b = makeBoard(); g.add(b.g); b.P.ruler.visible = false;
+  const b = makeBoard(); g.add(b.g);
   for (const sx of [-32, 32]) for (const sz of [-22, 22]) put(g, cyl(2, 7.4), WHT, sx, -5.3, sz);
   for (const v of [...USED, '21b', '47b']) pins[v] = [...pinAt(v), UP];
   for (const r in rows) { slots[r] = []; for (let k = 0; k < rows[r]; k++) { const n = r + '#' + k; pins[n] = [...pinAt(n), UP]; slots[r].push(n); } }
@@ -36,8 +36,8 @@ const C = { r: 0xe23b4e, k: 0x2c2a36, y: 0xf2c230, g: 0x3fbf62, b: 0x35a7e8, p: 
 const NET = [['mic', 'VDD', '3V3', 'r'], ['mic', 'GND', 'GND', 'k'], ['mic', 'L/R', 'GND', 'k'], ['mic', 'WS', '4', 'y'], ['mic', 'SCK', '5', 'g'], ['mic', 'SD', '6', 'b'],
 ['amp', 'VIN', '5V', 'r'], ['amp', 'GND', 'GND', 'k'], ['amp', 'DIN', '7', 'p'], ['amp', 'BCLK', '15', 'o'], ['amp', 'LRC', '16', 'v'],
 ['knob', '+', '3V3', 'r'], ['knob', 'GND', 'GND', 'k'], ['knob', 'CLK', '1', 'g'], ['knob', 'DT', '2', 'b'], ['knob', 'SW', '8', 'y'],
-['screen', 'VCC', '3V3', 'r'], ['screen', 'GND', 'GND', 'k'], ['screen', 'CS', '41', 'o'], ['screen', 'RESET', '45', 'v'], ['screen', 'DC', '40', 'p'], ['screen', 'SDI', '47', 'g'], ['screen', 'SCK', '21', 'y'], ['screen', 'LED', '42', 'b'], ['screen', 'T_CLK', '21b', 'y'], ['screen', 'T_DIN', '47b', 'g'], ['screen', 'T_CS', '14', 'w'], ['screen', 'T_DO', '13', 'n'], ['screen', 'T_IRQ', '12', 'v'],
-['red', 'A', '0', 'p'], ['red', 'B', 'GND', 'k'], ['blue', 'A', '9', 'b'], ['blue', 'B', 'GND', 'k'], ['led', '4-7VDC', '5V', 'r'], ['led', 'GND', 'GND', 'k'], ['led', 'DIN', '18', 'y'],
+['screen', 'VCC', '3V3', 'r'], ['screen', 'GND', 'GND', 'k'], ['screen', 'CS', '41', 'o'], ['screen', 'RESET', '39', 'v'], ['screen', 'DC', '40', 'p'], ['screen', 'SDI', '47', 'g'], ['screen', 'SCK', '21', 'y'], ['screen', 'LED', '42', 'b'], ['screen', 'T_CLK', '21b', 'y'], ['screen', 'T_DIN', '47b', 'g'], ['screen', 'T_CS', '14', 'w'], ['screen', 'T_DO', '13', 'n'], ['screen', 'T_IRQ', '12', 'v'],
+['red', 'A', '38', 'p'], ['red', 'B', 'GND', 'k'], ['blue', 'A', '17', 'b'], ['blue', 'B', 'GND', 'k'], ['led', '4-7VDC', '5V', 'r'], ['led', 'GND', 'GND', 'k'], ['led', 'DIN', '18', 'y'],
 ['speaker', '+', 'amp:SPK+', 'r'], ['speaker', '-', 'amp:SPK-', 'k'], ['usb', 'red', 'sw:in', 'r'], ['sw', 'out', '5V', 'r'], ['usb', 'black', 'GND', 'k'], ['caps', '+0', '5V', 'r'], ['caps', '+1', '5V', 'r'], ['caps', '-0', 'GND', 'k'], ['caps', '-1', 'GND', 'k']];
 const used = { '5V': 0, '3V3': 0, GND: 0 }, need = {};
 /* give each device the free place in a shared row that is nearest to it */

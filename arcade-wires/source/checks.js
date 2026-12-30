@@ -1,7 +1,7 @@
 /* The one-by-one checks of all parts: scenes for the solder board, and the answers with their fixes. The page side is checker.js. */
 import { T, PI, M, put } from './kit.js';
-import { hx, hz } from './board.js';
-import { P, add } from './carboard.js';
+import { hx, hz } from './plan.js';
+import { P, add } from './greenboard.js';
 import { U, WIRES } from './carwires.js';
 import { check, LEAD, DM, isBad, Q } from './meter.js';
 export const ug = h => [hx(h.charCodeAt(0) - 64), -2.9, hz(19 - +h.slice(1))];

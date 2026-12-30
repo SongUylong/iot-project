@@ -1,6 +1,6 @@
 /* A 5 mm light lying on the table, with a 330 ohm resistor on its long leg. Legs point to the board (-z), the round top to +z. Used under the board (y = 19) and beside it (y = -6). Sizes in mm. */
 import { T, PI, M, SOL, TIN, box, cyl, put } from './kit.js';
-import { add } from './carboard.js';
+import { add } from './greenboard.js';
 const V = a => new T.Vector3(...a), tube = (g, pts, r, m) => put(g, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(V), false, 'centripetal'), 40, r, 10), m), along = (g, r, h, m, x, y, z, n = 28) => { const o = put(g, cyl(r, h, n), m, x, y, z); o.rotation.x = PI / 2; return o; };
 const SHR = M(0x101014, .7), RING = [0xf07a1c, 0xf07a1c, 0x6b3a16, 0xc9a23a];
 /* the places on a light at x: joint of the long leg and the resistor, free end of the resistor, end of the short leg */

@@ -1,6 +1,6 @@
 /* The DT-830B multimeter from the shopping list, with a dial that turns, a screen that shows the reading and two leads that follow the tips. It has no beep mode, so wires are tested on 200 ohm. */
 import { T, PI, M, BLK, TIN, box, cyl, put, tex, say } from './kit.js';
-import { P, add, probe, DOWN } from './carboard.js';
+import { P, add, probe, DOWN } from './greenboard.js';
 import { seg } from './guide.js';
 /* 20 dial positions, clockwise from OFF */
 const DIAL = ['OFF', '750', '200', '200u', '2000u', '20m', '200m', '10A', 'hFE', '', '200', '2000', '20k', '200k', '2000k', '200m', '2000m', '20', '200', '1000'], SECT = [[1, 2, '#e9e9ee'], [3, 6, '#4fc06a'], [7, 8, '#ff6b6b'], [10, 14, '#4fc06a'], [15, 19, '#e9e9ee']];

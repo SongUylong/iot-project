@@ -3,12 +3,12 @@
 const RD='#ff5d73',BK='#9a8fd0',V3='#ff9f5a',TAG={'5V':[RD,'5V'],'3V3':[V3,'3V3'],GND:[BK,'GND']};
 const PL='3V3 3V3 RST 4 5 6 7 15 16 17 18 8 3 46 9 10 11 12 13 14 5V GND'.split(' '),PR_='GND TX RX 1 2 42 41 40 39 38 37 36 35 0 45 48 47 21 20 19 GND GND'.split(' ');
 const DV=[{k:'mic',id:'mic',n:'Microphone',s:0,y:140,p:[['L/R','GND'],['WS','4','#ffc857'],['SCK','5','#7cf29a'],['SD','6','#5ee6ff'],['VDD','3V3'],['GND','GND']],t:'6 jumper wires. It gets 3.3V, never 5V.'},
-{k:'amp',id:2724,n:'Amplifier',s:0,y:350,p:[['VIN','5V'],['GND','GND'],['SD',''],['GAIN',''],['DIN','7','#ff7ac6'],['BCLK','15','#ffb86b'],['LRC','16','#b9a6ff']],t:'Sits in 7 holes of the socket strip. SD and GAIN stay empty.'},
+{k:'amp',id:2724,n:'Amplifier',s:0,y:350,p:[['VIN','5V'],['GND','GND'],['SD',''],['GAIN',''],['DIN','7','#ff7ac6'],['BCLK','15','#ffb86b'],['LRC','16','#b9a6ff']],t:'5 jumper wires. SD and GAIN stay empty.'},
 {k:'led',id:1818,n:'Light bar',s:0,y:722,p:[['GND','GND'],['DIN','18','#ffc857'],['4-7VDC','5V']],t:'Solder 3 wires. The 330 ohm resistor goes in the DIN wire.'},
-{k:'blue',id:2559,n:'Blue button',s:0,y:905,p:[['Leg 1','9','#5ee6ff'],['Leg 2','GND']],t:'Solder one wire to each leg. Either way round is fine.'},
+{k:'blue',id:2559,n:'Blue button',s:0,y:905,p:[['Leg 1','17','#5ee6ff'],['Leg 2','GND']],t:'Solder one wire to each leg. Either way round is fine.'},
 {k:'knob',id:1103,n:'Knob',s:1,y:140,p:[['CLK','1','#7cf29a'],['DT','2','#5ee6ff'],['SW','8','#ffc857'],['+','3V3'],['GND','GND']],t:'5 jumper wires.'},
-{k:'scr',id:3101,n:'Touch screen',s:1,y:340,p:[['VCC','3V3'],['GND','GND'],['CS','41','#ffb86b'],['RESET','45','#b9a6ff'],['DC','40','#ff7ac6'],['SDI','47','#7cf29a'],['SCK','21','#ffc857'],['LED','42','#5ee6ff'],['SDO',''],['T_CLK','21','#ffc857'],['T_CS','14','#ff8f8f'],['T_DIN','47','#7cf29a'],['T_DO','13','#9be7c4'],['T_IRQ','12','#d0a2ff']],t:'13 jumper wires. Touch shares pins 21 and 47 with the picture. SDO stays empty.'},
-{k:'red',id:2561,n:'Red button',s:1,y:905,p:[['Leg 1','0','#ff7ac6'],['Leg 2','GND']],t:'Solder one wire to each leg. Either way round is fine.'}];
+{k:'scr',id:3101,n:'Touch screen',s:1,y:340,p:[['VCC','3V3'],['GND','GND'],['CS','41','#ffb86b'],['RESET','39','#b9a6ff'],['DC','40','#ff7ac6'],['SDI','47','#7cf29a'],['SCK','21','#ffc857'],['LED','42','#5ee6ff'],['SDO',''],['T_CLK','21','#ffc857'],['T_CS','14','#ff8f8f'],['T_DIN','47','#7cf29a'],['T_DO','13','#9be7c4'],['T_IRQ','12','#d0a2ff']],t:'13 jumper wires. Touch shares pins 21 and 47 with the picture. SDO stays empty.'},
+{k:'red',id:2561,n:'Red button',s:1,y:905,p:[['Leg 1','38','#ff7ac6'],['Leg 2','GND']],t:'Solder one wire to each leg. Either way round is fine.'}];
 let sel='';
 function boardSvg(){const Y=i=>150+i*30,dim=k=>sel&&sel!=k?.13:1;let s='',laneL=0,laneR=0;const shared={};
  s+=`<rect x="585" y="70" width="230" height="800" fill="#17333a" stroke="#4fa58f" stroke-width="2"/><text x="700" y="858" text-anchor="middle" fill="#9be7c4" font-size="14">Solder board, 5 x 7 cm</text><rect x="610" y="118" width="180" height="${Y(21)-90}" fill="#17141f" stroke="#b9a6ff" stroke-width="2"/><text x="700" y="98" text-anchor="middle" fill="#f4efff" font-size="17" font-weight="700">ESP32-S3 N16R8</text><image href="${D.im[98]}" x="655" y="128" width="90" height="90"/>`;

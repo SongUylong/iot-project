@@ -28,11 +28,13 @@ D = [['On the table', main], ['Small parts', small], ['Tools', tools]]
 open(sys.argv[1] + '/index.html', 'w').write(open('page.html').read().replace('/*DATA*/', json.dumps(D, ensure_ascii=False)))
 print('done', [len(g) for _, g in D])
 P
-# "Build from zero", part 1: the solder board
+# Arcade from zero, part 1: only the solder board
 Z=../../site/dist/arcade-build
 mkdir -p "$Z"
-bun build build1.js --minify --target=browser --format=iife --outfile="$Z/build1.js" >/dev/null
-cp build1.html "$Z/index.html"
+bun checkarcade.mjs
+bun build arcade1.js --minify --target=browser --format=iife --outfile="$Z/arcade1.js" >/dev/null
+cp arcade1.html "$Z/index.html"
+cp checker.js "$Z/checker.js"
 echo "done: arcade-build"
 # Car from zero, part 1: the solder board
 Z=../../site/dist/racer-build

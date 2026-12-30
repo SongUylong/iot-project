@@ -1,5 +1,5 @@
 /* Hide and show: all wires, only the wires of the place that is tested, or none; and the multimeter tips. Works on every step. */
-import { P } from './carboard.js';
+import { P } from './greenboard.js';
 export function makeShow(g) {
   /* one unit = one wire: its objects and the places where it ends */
   const U = []; for (const k in P) { if (k.startsWith('w_')) { const [, a, b] = P[k].children; U.push({ id: k, o: [P[k]], e: [a.position, b.position] }); } }
