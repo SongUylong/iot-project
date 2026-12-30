@@ -57,7 +57,14 @@ mkdir -p "$Z"
 bun checkarcade.mjs
 bun build arcade1.js --minify --target=browser --format=iife --outfile="$Z/arcade1.js" >/dev/null
 cp arcade1.html "$Z/index.html"
-cp checker.js "$Z/checker.js"
+cp checker.js parts.js "$Z/"
+# Arcade, parts 2 to 5: power, screen, sound, controls
+bun build arcade2.js --minify --target=browser --format=iife --outfile="$Z/arcade2.js" >/dev/null
+for p in 2:power 3:screen 4:sound 5:controls; do mkdir -p "$Z/${p#*:}"; sed "s|data-part=\"A0\"|data-part=\"A${p%%:*}\"|;s|SCRIPT|arcade2.js|" arcade-part.html > "$Z/${p#*:}/index.html"; done
+# Arcade, part 6: the case, with the printed pieces of arcade/source
+mkdir -p "$Z/case"; sed 's/^const PRINT=/window.PRINT=/;s/,PVOL=/;window.PVOL=/' ../../arcade/source/print_data.js > "$Z/case/pieces.js"
+bun build arcade6.js --minify --target=browser --format=iife --outfile="$Z/case/arcade6.js" >/dev/null
+sed 's|data-part="A0"|data-part="A6"|;s|<script src="../SCRIPT">|<script src="pieces.js"></script><script src="arcade6.js">|' arcade-part.html > "$Z/case/index.html"
 echo "done: arcade-build"
 # Car from zero, part 1: the solder board
 Z=../../site/dist/racer-build

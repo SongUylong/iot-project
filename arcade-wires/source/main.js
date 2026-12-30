@@ -1,60 +1,42 @@
-import { T, PI, M, BLK, PLA, TIN, GLD, CHIP, SOL, WHT, box, cyl, put, tex, say, pcb, pad, smd, redraw, makeMat, makeStage } from './kit.js';
-import { makeBoard, pinAt, J1, J3, USED, RAIL } from './board.js';
+import { T, PI, M, BLK, SOL, WHT, box, cyl, put, redraw, makeMat, makeStage } from './kit.js';
+import { makeBoard, pinAt, J1, J3, USED, R, AT, hx, hz } from './board.js';
+import { DEV, IMG } from './devices.js';
+import { WIRES, C, isHole, railOf } from './wiring.js';
 /* Real sizes in mm. x = right, y = up, z = towards you. */
 const stage = document.getElementById('stage'), { ren, sc, cam, ctl } = makeStage(stage, 230);
 
 export const parts = [], P = {};
-const part = (k, n, img, x, z, y, build) => { const g = new T.Group(); g.position.set(x, y, z); const pins = {}; build(g, pins); sc.add(g); const w = {}; for (const p in pins) { const [a, b, c, dir] = pins[p]; w[p] = { p: new T.Vector3(a + x, b + y, c + z), d: new T.Vector3(...dir) }; } const o = { k, n, img, g, pins: w }; g.userData.k = k; parts.push(o); P[k] = o; return o; };
+const part = (k, n, img, x, z, y, build, rot = [0, 0, 0]) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.set(...rot); g.updateMatrix(); const pins = {}; build(g, pins); sc.add(g); const w = {}; for (const p in pins) { const [a, b, c, dir] = pins[p]; w[p] = { p: new T.Vector3(a, b, c).applyMatrix4(g.matrix), d: new T.Vector3(...dir).transformDirection(g.matrix) }; } const o = { k, n, img, g, pins: w }; g.userData.k = k; parts.push(o); P[k] = o; return o; };
 const UP = [0, 1, 0];
 
 const mat = makeMat(); sc.add(mat);
 
 /* ESP32-S3 on the solder board, exactly as made in "Build from zero, part 1" */
-const rows = Object.fromEntries(Object.entries(RAIL).map(([k, [a, b]]) => [k, b - a + 1])), slots = {};
 part('esp', 'ESP32-S3 on the solder board', 98, 0, 0, 9, (g, pins) => {
   const b = makeBoard(); g.add(b.g);
   for (const sx of [-32, 32]) for (const sz of [-22, 22]) put(g, cyl(2, 7.4), WHT, sx, -5.3, sz);
   for (const v of [...USED, '21b', '47b']) pins[v] = [...pinAt(v), UP];
-  for (const r in rows) { slots[r] = []; for (let k = 0; k < rows[r]; k++) { const n = r + '#' + k; pins[n] = [...pinAt(n), UP]; slots[r].push(n); } }
+  for (const w of WIRES) if (isHole(w[3])) { const [c, r] = AT(w[3]); pins[w[3]] = [hx(c), r == R.power ? 5.5 : .6, hz(r), UP]; }
 });
 
-/* devices */
-part('mic', 'Microphone', 'mic', -92, -58, 7, (g, pins) => { put(g, cyl(7, 1.6, 48), [M(0x111114, .5), M(0xffffff, .45, .05, { map: tex(14, 14, (x) => { x.fillStyle = '#121216'; x.fillRect(0, 0, 14, 14); x.strokeStyle = '#d8b25a'; x.lineWidth = .9; for (const a of [.3, 3.45]) { x.beginPath(); x.arc(7, 7, 6.2, a, a + 2.5); x.stroke(); } pad(x, 7, 7, 1, '#d8b25a'); ['L/R', 'WS', 'SCK'].forEach((s, i) => say(x, s, 7 + (i - 1) * 2.54, 5, .95)); ['GND', 'VDD', 'SD'].forEach((s, i) => say(x, s, 7 + (i - 1) * 2.54, 9.1, .95)); }) }), M(0x111114, .5)], 0, -.8, 0); [['L/R', 'WS', 'SCK'], ['GND', 'VDD', 'SD']].forEach((L, r) => L.forEach((n, i) => { const x = (i - 1) * 2.54, z = r ? 3.8 : -3.8; put(g, cyl(.8, .8, 12), SOL, x, .3, z); put(g, box(2.5, 2.5, 2.5), M(0xe8c22a, .5), x, -2.9, z); put(g, box(.64, 8, .64), GLD, x, -3.5, z); pins[n] = [x, -4.6, z, [0, 0, r ? 1 : -1]]; })); });
-part('amp', 'Amplifier MAX98357', 2724, -92, -14, 7, (g, pins) => { pcb(g, 18, 19, 0x4a1f86, (x) => { ['LRC', 'BCLK', 'DIN', 'GAIN', 'SD', 'GND', 'VIN'].forEach((n, i) => { pad(x, 16.2, 9.5 + (i - 3) * 2.54); say(x, n, 14.7, 9.5 + (i - 3) * 2.54, 1.2, '#fff', 'right'); }); say(x, 'MAX98357A', 8.2, 1.4, 1.1); say(x, '+', 5.4, 7, 1.8); say(x, '-', 5.4, 12, 1.8); }); const G = M(0x2fae4a, .45); put(g, box(7.4, 8.4, 10.2, .3), G, -6.6, 4.2, 0); for (const z of [-2.5, 2.5]) { put(g, cyl(1.7, .4), TIN, -6.2, 8.4, z); put(g, box(2.6, .5, .4), CHIP, -6.2, 8.5, z); put(g, box(.4, 2.6, 2.8), CHIP, -10.35, 2.6, z); } put(g, box(3, .8, 3), CHIP, 1.4, .4, .4); for (const [a, b] of [[0, -4], [2.6, -4.2], [0, 5], [2.4, 5.4]]) smd(g, a, b); ['LRC', 'BCLK', 'DIN', 'GAIN', 'SD', 'GND', 'VIN'].forEach((n, i) => { const z = (i - 3) * 2.54; put(g, cyl(.8, .8, 12), SOL, 7.2, .3, z); put(g, box(2.5, 2.5, 2.5), M(0xe8c22a, .5), 7.2, -2.9, z); put(g, box(.64, 8, .64), GLD, 7.2, -3.5, z); pins[n] = [7.2, -4.6, z, [1, 0, 0]]; }); pins['SPK+'] = [-10.6, 2.6, -2.5, [-1, 0, 0]]; pins['SPK-'] = [-10.6, 2.6, 2.5, [-1, 0, 0]]; });
-part('speaker', 'Speaker, 3070', 'spk', -152, -14, 0, (g, pins) => { put(g, box(31, 15, 70, 1), PLA, 0, 8, 0); put(g, box(31, 2, 70, .8), PLA, 0, 16, 0); const o = put(g, cyl(12.5, 1.4, 48), M(0x0f0f12, .5), 0, 17.2, 0); o.scale.z = 1.7; const t = put(g, new T.TorusGeometry(10, 1.7, 14, 48), M(0x1c1c20, .4), 0, 17.6, 0); t.rotation.x = PI / 2; t.scale.y = 1.7; const d = put(g, new T.SphereGeometry(6, 32, 16, 0, 7, 0, 1.2), M(0x2a2a30, .35), 0, 14.7, 0); d.scale.set(1, .8, 1.5); for (const x of [-13, 13]) for (const z of [-32, 32]) { put(g, cyl(2, .3), CHIP, x, 17, z); } pins['+'] = [15.5, 8, 24, [1, 0, 0]]; pins['-'] = [15.5, 8, 27, [1, 0, 0]]; });
-part('knob', 'Knob module', 1103, -92, 34, 6, (g, pins) => { pcb(g, 27, 19, 0x111116, (x) => { ['CLK', 'DT', 'SW', '+', 'GND'].forEach((n, i) => { pad(x, 25, 9.5 + (i - 2) * 2.54); say(x, n, 23.4, 9.5 + (i - 2) * 2.54, 1.4, '#fff', 'right'); }); say(x, 'KY-040', 4, 17.4, 1.4); }); put(g, box(12, 6.6, 12.4, .3), M(0x1f9e92, .45), -5.2, 3.3, 0); put(g, box(12.2, 1.4, 12.6, .3), TIN, -5.2, 6.4, 0); put(g, cyl(3.5, 6), TIN, -5.2, 9.4, 0); put(g, cyl(3, 13, 40), TIN, -5.2, 18, 0); put(g, box(1.4, 9, 6.4), M(0x15102b, .9), -3, 20.4, 0).visible = false; ['CLK', 'DT', 'SW', '+', 'GND'].forEach((n, i) => { const z = (i - 2) * 2.54; put(g, box(2.5, 2.5, 2.5), BLK, 11.6, 1.25, z); put(g, box(7.6, .64, .64), GLD, 15.6, 1.4, z); pins[n] = [14, 1.4, z, [1, 0, 0]]; }); });
-part('screen', 'Touch screen, back side up', 'pen', 122, -26, 9, (g, pins) => { const L = new T.TextureLoader(), f = u => { const t = L.load(u, () => draw()); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16; return t; }, red = M(0xb3262e, .5); put(g, box(86, 1.6, 50), [red, red, M(0xffffff, .42, .05, { map: f('screen-back.jpg') }), M(0xffffff, .3, 0, { map: f('screen-front.jpg') }), red, red], 0, -.8, 0); put(g, box(69, 4, 49.6, .4), WHT, 1, -3.6, 0); put(g, box(26, 2.8, 27, .3), TIN, -3.4, 1.4, 11.3).material = M(0xcfd2d6, .32, .9); for (const x of [-38, 38]) for (const z of [-21, 21]) put(g, cyl(2, 3.4), WHT, x * 1.02, -7.3, z); ['T_IRQ', 'T_DO', 'T_DIN', 'T_CS', 'T_CLK', 'SDO', 'LED', 'SCK', 'SDI', 'DC', 'RESET', 'CS', 'GND', 'VCC'].forEach((n, i) => { const z = (i - 6.5) * 2.54; put(g, box(2.5, 2.5, 2.5), BLK, -41.4, 1.25, z); put(g, box(.64, 8.5, .64), GLD, -41.4, 4.25, z); pins[n] = [-41.4, 5.5, z, UP]; }); });
-const button = (k, n, img, x, col) => part(k, n, img, x, 70, 24, (g, pins) => { put(g, cyl(8, 3.6, 48, 9), BLK, 0, 0, 0); const c = put(g, new T.SphereGeometry(6, 40, 20, 0, 7, 0, 1.35), M(col, .3), 0, 0, 0); c.scale.y = .72; const t = put(g, new T.TorusGeometry(6.4, 1.4, 14, 48), BLK, 0, 1.8, 0); t.rotation.x = PI / 2; put(g, cyl(5.8, 11, 40), BLK, 0, -7, 0); const nut = put(g, cyl(8.2, 2.4, 6), TIN, 0, -6, 0); for (const q of [-2.5, 2.5]) { put(g, box(.6, 7, 2.2), TIN, q, -15.6, 0); } put(g, cyl(9, 1.2, 40), M(0xffffff, .3, 0, { transparent: true, opacity: .25 }), 0, -21.4, 0); pins.A = [-2.5, -17, 0, [0, 0, -1]]; pins.B = [2.5, -17, 0, [0, 0, -1]]; });
-button('red', 'Red button', 2561, 62, 0xc8281e); button('blue', 'Blue button', 2559, 96, 0x1f7fd6);
-part('led', 'Light bar', 1818, -6, -88, 3, (g, pins) => { pcb(g, 54.2, 10.2, 0x111114, (x) => { [['GND', 1.6], ['DIN', 4], ['5V', 6.3], ['GND', 8.6]].forEach(([n, y]) => { x.fillStyle = '#d3d6da'; x.fillRect(51.6, y - .85, 2.6, 1.7); say(x, n, 51, y, 1.25, '#fff', 'right'); }); }, 1.2); for (let i = 0; i < 8; i++) { const x = -22.4 + i * 5.75; put(g, box(5, 1.5, 5, .2), WHT, x, .75, 0); const l = put(g, cyl(1.9, .2, 32), M(0xfff1c0, .2, 0, { emissive: 0xffc857, emissiveIntensity: .35 }), x, 1.55, 0); put(g, box(.7, .2, .7), CHIP, x, 1.6, 0); } pins.GND = [25.8, .5, -3.5, [1, 0, 0]]; pins.DIN = [25.8, .5, -1.1, [1, 0, 0]]; pins['4-7VDC'] = [25.8, .5, 1.2, [1, 0, 0]]; });
-part('usb', 'USB-C socket', 3393, -120, 92, 0, (g, pins) => { put(g, box(11, 9, 15, 3), BLK, 0, 5, 0); put(g, box(3, 11, 17, 3), BLK, -5.6, 5.4, 0); const p = put(g, box(1, 3.4, 9.2, .5), TIN, -7, 5.4, 0); put(g, box(1.1, 1, 6.4), CHIP, -7.1, 5.4, 0); pins.red = [5.5, 5, -2, [1, 0, 0]]; pins.black = [5.5, 5, 2, [1, 0, 0]]; });
-part('sw', 'Power switch', 1864, -52, 92, 0, (g, pins) => { put(g, box(15, 2, 10.5, .5), PLA, 0, 13, 0); put(g, box(12.6, 9, 8.4), PLA, 0, 8, 0); const r = put(g, box(11, 4, 7, .6), BLK, 0, 14.4, 0); r.rotation.z = .2; const t = put(g, new T.PlaneGeometry(9, 5), M(0xffffff, .5, 0, { transparent: true, map: tex(9, 5, (x) => { say(x, 'I', 2, 2.5, 3); say(x, 'O', 7, 2.5, 3); }) }), -.4, 16.6, 0); t.rotation.set(-PI / 2, .2, 0); for (const x of [-3, 3]) put(g, box(.8, 4.4, 4), TIN, x, 2.4, 0); pins.in = [-3, 1.8, -1, [0, 0, 1]]; pins.out = [3, 1.8, -1, [0, 0, 1]]; });
-part('caps', '2 capacitors, 1000uF', 515, 12, 80, 0, (g, pins) => { [-8, 8].forEach((x, i) => { put(g, cyl(5, 17, 48), [M(0xffffff, .35, .1, { map: tex(32, 17, (c) => { c.fillStyle = '#16203f'; c.fillRect(0, 0, 32, 17); c.fillStyle = '#c9ced8'; c.fillRect(21, 0, 6, 17); for (let k = 0; k < 4; k++) { c.fillStyle = '#16203f'; c.fillRect(23, 2 + k * 4, 2, .7); } say(c, '1000uF', 9, 6, 3, '#e9ecf2'); say(c, '16V', 9, 11, 3, '#e9ecf2'); }) }), TIN, BLK], x, 14, 0); put(g, cyl(.3, 6), TIN, x - 2.5, 3, 0); put(g, cyl(.3, 5), TIN, x + 2.5, 3.4, 0); pins['+' + i] = [x - 2.5, 1.6, 0, [0, 0, -1]]; pins['-' + i] = [x + 2.5, 1.6, 0, [0, 0, -1]]; }); });
+/* devices: place on the table, height, turned */
+IMG.ready = () => draw();
+for (const [k, x, z, y, rot] of [['mic', -92, -58, 14, [1.05, 0, 0]], ['amp', -92, -14, 15, [1.05, PI / 2, 0]], ['speaker', -152, -14, 0], ['knob', -92, 34, 6], ['screen', 122, -26, 9], ['red', 62, 70, 24], ['blue', 96, 70, 24], ['led', -6, -88, 3], ['usb', -120, 92, 0], ['sw', -52, 84, 5.3, [PI / 2, 0, 0]], ['caps', 24, 84, 0]]) part(k, DEV[k][0], DEV[k][1], x, z, y, DEV[k][2], rot);
 
 /* wires: [device, pin, to, colour]; to = ESP pin or shared row */
-const C = { r: 0xe23b4e, k: 0x2c2a36, y: 0xf2c230, g: 0x3fbf62, b: 0x35a7e8, p: 0xe860b4, o: 0xf0893a, v: 0x9a7bea, w: 0xe9e9ee, n: 0x8a5a34 };
-const NET = [['mic', 'VDD', '3V3', 'r'], ['mic', 'GND', 'GND', 'k'], ['mic', 'L/R', 'GND', 'k'], ['mic', 'WS', '4', 'y'], ['mic', 'SCK', '5', 'g'], ['mic', 'SD', '6', 'b'],
-['amp', 'VIN', '5V', 'r'], ['amp', 'GND', 'GND', 'k'], ['amp', 'DIN', '7', 'p'], ['amp', 'BCLK', '15', 'o'], ['amp', 'LRC', '16', 'v'],
-['knob', '+', '3V3', 'r'], ['knob', 'GND', 'GND', 'k'], ['knob', 'CLK', '1', 'g'], ['knob', 'DT', '2', 'b'], ['knob', 'SW', '8', 'y'],
-['screen', 'VCC', '3V3', 'r'], ['screen', 'GND', 'GND', 'k'], ['screen', 'CS', '41', 'o'], ['screen', 'RESET', '39', 'v'], ['screen', 'DC', '40', 'p'], ['screen', 'SDI', '47', 'g'], ['screen', 'SCK', '21', 'y'], ['screen', 'LED', '42', 'b'], ['screen', 'T_CLK', '21b', 'y'], ['screen', 'T_DIN', '47b', 'g'], ['screen', 'T_CS', '14', 'w'], ['screen', 'T_DO', '13', 'n'], ['screen', 'T_IRQ', '12', 'v'],
-['red', 'A', '38', 'p'], ['red', 'B', 'GND', 'k'], ['blue', 'A', '17', 'b'], ['blue', 'B', 'GND', 'k'], ['led', '4-7VDC', '5V', 'r'], ['led', 'GND', 'GND', 'k'], ['led', 'DIN', '18', 'y'],
-['speaker', '+', 'amp:SPK+', 'r'], ['speaker', '-', 'amp:SPK-', 'k'], ['usb', 'red', 'sw:in', 'r'], ['sw', 'out', '5V', 'r'], ['usb', 'black', 'GND', 'k'], ['caps', '+0', '5V', 'r'], ['caps', '+1', '5V', 'r'], ['caps', '-0', 'GND', 'k'], ['caps', '-1', 'GND', 'k']];
-const used = { '5V': 0, '3V3': 0, GND: 0 }, need = {};
-/* give each device the free place in a shared row that is nearest to it */
-const free = JSON.parse(JSON.stringify(slots)), order = NET.map((n, i) => i).filter(i => rows[NET[i][2]]).sort((a, b) => P[NET[a][0]].pins[NET[a][1]].p.x - P[NET[b][0]].pins[NET[b][1]].p.x), place = {};
-for (const i of order) { const r = NET[i][2]; need[r] = (need[r] || 0) + 1; place[i] = free[r].shift(); }
+const NET = WIRES.map(([, d, p, to, c, how]) => [d, p, to, c, how]), need = {}, place = {}; NET.forEach((n, i) => { if (isHole(n[2])) { place[i] = n[2]; const r = railOf(n[2]); need[r] = (need[r] || 0) + 1; } });
 export const wires = [];
-const soldered = k => ['led', 'red', 'blue', 'speaker', 'usb', 'sw', 'caps'].includes(k), twice = {};
-NET.forEach(([dk, dp, to, c], i) => {
+NET.forEach(([dk, dp, to, c, how], i) => {
+  const soldered = () => !!how, thick = how == 'thick' || how == 'own';
   const g = new T.Group(), a = P[dk].pins[dp], far = to.includes(':'), bk = far ? to.split(':')[0] : 'esp', bn = far ? to.split(':')[1] : place[i] || to, b0 = P[bk].pins[bn]; if (!a || !b0) throw Error(dk + ' ' + dp + ' ' + to);
-  const b = { p: b0.p.clone(), d: b0.d }; let share = false; if (!far && !place[i]) { twice[to] = (twice[to] || 0) + 1; if (twice[to] > 1) share = true; }
+  const b = { p: b0.p.clone(), d: b0.d };
   const m = M(C[c], .45), plug = (e, solder) => { if (solder) { put(g, new T.SphereGeometry(.95, 12, 10), SOL, 0, 0, 0).position.copy(e.p); return e.p.clone().addScaledVector(e.d, 1); } const s = put(g, box(2.45, 14, 2.45, .15), BLK); s.position.copy(e.p).addScaledVector(e.d, 5.5); s.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), e.d); return e.p.clone().addScaledVector(e.d, 12.5); };
-  if (share) b.p.y += 0; const A = plug(a, soldered(dk)), B = share ? b.p.clone().addScaledVector(b.d, 12.5) : plug(b, far), D = A.distanceTo(B), run = Math.min(26, 6 + D * .14), top = Math.max(A.y, B.y) + Math.min(34, 5 + D * .13) + (i % 6) * 1.7;
+  const A = plug(a, soldered(dk)), B = plug(b, far || how == 'thick'), D = A.distanceTo(B), run = Math.min(26, 6 + D * .14), top = Math.max(A.y, B.y) + Math.min(34, 5 + D * .13) + (i % 6) * 1.7;
   const p1 = A.clone().addScaledVector(a.d, run), p2 = B.clone().addScaledVector(b.d, run * .8), mid = p1.clone().lerp(p2, .5); mid.y = Math.max(top, 9); mid.z += ((i % 5) - 2) * 1.6; if (p1.y < 5) p1.y = 5;
   if (dk == 'usb' || dk == 'sw' || dk == 'speaker') { mid.y = Math.max(5, Math.min(mid.y, 16 + (i % 3) * 3)); }
-  const cv = new T.CatmullRomCurve3([A, A.clone().addScaledVector(a.d, 3), p1, mid, p2, B.clone().addScaledVector(b.d, 3), B], false, 'centripetal'); put(g, new T.TubeGeometry(cv, 90, soldered(dk) && 'rk'.includes(c) && dk != 'led' && !['red', 'blue'].includes(dk) ? .95 : .72, 10), m);
+  const cv = new T.CatmullRomCurve3([A, A.clone().addScaledVector(a.d, 3), p1, mid, p2, B.clone().addScaledVector(b.d, 3), B], false, 'centripetal'); put(g, new T.TubeGeometry(cv, 90, thick ? .9 : .72, 10), m);
   if (dk == 'led' && dp == 'DIN') { const u = .22, q = cv.getPointAt(u), t = cv.getTangentAt(u), r = new T.Group(); r.position.copy(q); r.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), t); put(r, cyl(1.25, 6.4, 24), M(0x7fc4e6, .45)); for (const [y, col] of [[-2, 0xe07b28], [-1, 0xe07b28], [0, 0x1a1a1a], [1, 0x1a1a1a], [2.2, 0x7a4a24]]) put(r, cyl(1.3, .5, 24), M(col, .5), 0, y, 0); g.add(r); }
-  g.userData.w = i; sc.add(g); const row = rows[to] ? to : ''; wires.push({ i, g, dk, dp, to, row, far, c: '#' + C[c].toString(16).padStart(6, '0'), a: a.p, b: B, share, cv });
+  g.userData.w = i; sc.add(g); const row = isHole(to) ? railOf(to) : '', share = false; wires.push({ i, g, dk, dp, to, place: place[i], row, far, c: '#' + C[c].toString(16).padStart(6, '0'), a: a.p, b: B, share, cv });
 });
 /* selection */
 export const st = { part: '', wire: -1 };
@@ -77,4 +59,4 @@ let dn; const el = ren.domElement; el.addEventListener('pointerdown', e => dn = 
 let own = false; ctl.addEventListener('start', () => own = true); new ResizeObserver(() => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!own && !st.part && st.wire < 0) home(1); draw(); }).observe(stage);
 /* the names are drawn with the page font, so draw them again when it is ready */
 document.fonts.load('700 20px Cove').then(() => { redraw(sc); draw(); });
-window.W = { parts, wires, st, pick, wire, home, need, rows, J1, J3, draw };
+window.W = { parts, wires, st, pick, wire, home, need, place, J1, J3, draw };
