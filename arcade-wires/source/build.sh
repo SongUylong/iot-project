@@ -28,6 +28,29 @@ D = [['On the table', main], ['Small parts', small], ['Tools', tools]]
 open(sys.argv[1] + '/index.html', 'w').write(open('page.html').read().replace('/*DATA*/', json.dumps(D, ensure_ascii=False)))
 print('done', [len(g) for _, g in D])
 P
+# The whole Arcade plan, with a parts check
+Z=../../site/dist/arcade-plan
+mkdir -p "$Z"
+python3 - "$Z" <<'P'
+import json, sys
+src = open('../../site/build.py').read()
+ns = {}
+exec(src[src.index('KH = ['):src.index('tot = lambda')], ns)
+main, small, tools = [], [], []
+for shop, G in (('KHMERES', ns['KH']), ('LetStore', ns['LS'])):
+    for name, g in G:
+        for x in g:
+            if not x[3] or x[0] == 'pen':
+                continue
+            n = 1 if x[0] == 686 else x[3]
+            row = [str(x[0]), x[1], n, x[8], f"{shop} {x[2]}, ${x[5] * x[3] / 100:.2f}".replace(' ,', ','), x[0]]
+            (tools if name.startswith('Tools') else main if name in ('Main parts',) or x[0] in ('mic', 'spk', 'board') else small).append(row)
+tools += [['iron', 'Soldering iron and stand', 1, 'With a clean tip.', '', 0], ['shrink', 'Heat shrink tubes', 1, '5 mm and 2.5 mm.', 'KHMERES es0385 for 2.5 mm, $0.10', 0], ['charger', 'Charger, 5V 2A', 1, 'With the wide USB port.', '', 0], ['cable', 'USB cable to USB-C', 1, 'It must carry data, not only charge.', '', 0]]
+D = [['Main parts', main], ['Small parts', small], ['Tools', tools]]
+page = open('arcade-plan.html').read(); assert page.count('/*PARTS*/[]') == 1
+open(sys.argv[1] + '/index.html', 'w').write(page.replace('/*PARTS*/[]', json.dumps(D, ensure_ascii=False)))
+print('done: arcade-plan,', sum(len(g) for _, g in D), 'parts')
+P
 # Arcade from zero, part 1: only the solder board
 Z=../../site/dist/arcade-build
 mkdir -p "$Z"

@@ -1,0 +1,109 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#120c27"><title>Arcade: the whole plan</title><link rel="stylesheet" href="../assets/site.css"><style>
+:root{--pink:#ff7ac6}
+header{display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;padding:12px 20px;border-bottom:3px solid var(--line)}header h1{font-size:28px;margin-right:auto}header a{font-weight:700;padding:10px 0}
+#wrap{display:grid;grid-template-columns:440px minmax(0,1fr);max-width:1360px;margin:auto}#flow{padding:22px 20px 60px;border-right:3px solid var(--line)}#info{position:sticky;top:0;align-self:start;height:100dvh;overflow:auto;padding:24px 28px 40px}
+.end{width:300px;min-height:54px;display:grid;place-items:center;font-weight:700;color:#1a1230;border-radius:27px;background:var(--pink);padding:8px 18px;text-align:center}.end.fin{background:var(--green)}.end.big{min-height:74px;border-radius:37px}
+.stp{position:relative;width:390px}.bx{width:300px;height:92px;display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:center;background:var(--panel);border:3px solid var(--line);padding:8px 12px 8px 8px}.bx img{width:62px;height:62px;object-fit:contain;background:#fff;display:block}.bx b{display:block;font-size:16px;line-height:1.25}.bx span{font-size:13px;color:var(--mut)}.bx:hover{border-color:var(--gold)}
+.cur .bx{border-color:var(--gold);box-shadow:0 0 0 4px #ffc85733}.ok .bx{border-color:var(--green)}.ok .bx span{color:var(--green)}
+.dm{position:relative;display:block;width:300px;height:124px}.dm svg{position:absolute;inset:0}.dm path{fill:#ffc85722;stroke:var(--gold);stroke-width:3}.dm b{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:14px;line-height:1.3;padding:0 66px}.dm.lit path{fill:#ffc85777}
+.ar{display:block;width:300px;height:36px}.ar path,.no path{fill:none;stroke:var(--mut);stroke-width:3}.ar .h,.no .h{fill:var(--mut);stroke:none}.ar text,.no text{fill:var(--green);font:700 14px Cove}.no{position:absolute;left:297px;top:0;width:92px;height:200px;pointer-events:none}.no text{fill:#ff8b9b}.no path{stroke:#ff8b9b}.no .h{fill:#ff8b9b}
+.cur .ar path.l,.cur .no path.l{stroke:var(--gold);stroke-dasharray:8 6;animation:go .7s linear infinite}.cur .no path.l{stroke:#ff8b9b}@keyframes go{to{stroke-dashoffset:-14}}
+@media(prefers-reduced-motion:reduce){.cur .ar path.l,.cur .no path.l{animation:none}}
+#info .n{color:var(--gold);font-weight:700}#info h2{font:700 27px/1.25 Cove;margin-top:4px}#info>p{margin-top:8px;max-width:62ch}.top{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}.top button{border:2px solid var(--line);padding:9px 16px;min-height:46px;font-weight:700}.top .go{background:var(--gold);border-color:var(--gold);color:#1a1230}.top button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.tl{list-style:none;padding:0;margin:0}.tl button,.tl div{display:grid;grid-template-columns:26px 34px 1fr;gap:10px;width:100%;padding:11px 0;border-bottom:1px solid var(--soft);align-items:start}.tl i{width:22px;height:22px;border:3px solid var(--mut);display:block}.tl .on i{background:var(--green);border-color:var(--green)}.tl .on b{color:var(--green)}.tl em{font-style:normal;color:var(--gold);font-weight:700;font-size:13px;padding-top:1px}.tl b{font-weight:700;line-height:1.4;display:block}.tl small{display:none;color:var(--mut);font-size:13px;line-height:1.45;margin-top:3px}.tech .tl small{display:block}.tl .me i{border-radius:50%;border-color:var(--line)}
+.tst{border:3px solid var(--gold);padding:14px 18px;margin-top:26px}.tst h3{margin:0 0 6px;color:var(--gold)}.tst table{width:100%;border-collapse:collapse}.tst td{padding:8px 0;border-bottom:1px solid var(--soft);vertical-align:top}.tst td:last-child{color:var(--green);font-weight:700;padding-left:16px;width:44%}.tst .go{background:var(--green);color:#0d2417;width:100%;font-weight:700;min-height:52px;text-align:center;margin-top:14px;padding:8px}
+.wn{border:2px solid #ff8b9b;padding:11px 14px;margin-top:18px}.wn b{color:#ff8b9b}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}.pg button{padding:0;background:var(--panel);border:2px solid var(--soft);display:flex;flex-direction:column}.pg img,.pg .np{width:100%;height:auto;aspect-ratio:1.25;object-fit:contain;background:#fff;display:grid;place-items:center;color:#6b5a9c;font-weight:700;font-size:13px;text-align:center;padding:4px}.pg .np{background:#2a2050;color:var(--mut)}.pg div{padding:8px 10px;font-size:13px;line-height:1.35}.pg div b{display:block;font-size:14px}.pg div span{color:var(--mut)}.pg .on{border-color:var(--green)}.pg .on img{opacity:.35}.pg .on b{color:var(--green)}
+.cnt{position:sticky;top:-24px;background:var(--bg);padding:10px 0;font-weight:700;color:var(--gold);z-index:1}
+@media(max-width:900px){.cur .no{display:none}header{padding:10px 12px}header h1{font-size:24px;width:100%}#wrap{display:block}#flow{border:0;padding:16px 10px 40px;width:min(100%,400px);margin:auto}.stp{width:100%}.bx,.dm,.ar,.end{width:270px}.no{left:267px;width:78px}#info{position:static;height:auto;overflow:visible;padding:14px 0 26px;width:calc(100vw - 20px);margin:0 0 0 calc((min(100vw - 20px,380px) - 100vw + 20px)/2)}.dm b{padding:0 58px;font-size:13px}.cnt{top:0}#info h2{font-size:23px}.pg{grid-template-columns:1fr 1fr}.tst{padding:12px}.top{margin-bottom:10px}}
+</style></head><body><header><h1>Arcade: the whole plan</h1><a href="../arcade-build/">Part 1 guide</a><a href="../arcade-3d/">3D wiring</a><a href="../">Both projects</a></header>
+<div id="wrap"><nav id="flow" aria-label="All phases"></nav><section id="info" aria-live="polite"></section></div>
+<script>
+const PARTS=/*PARTS*/[];
+/* t: [id, who, what, technical note, needs]. who: Y = Eric, C = Claude */
+const F=[
+{n:'Check the parts',q:'Is everything here and the right type?',im:3101,s:'Before you solder, make sure nothing is missing.',t:[
+['0.1','Y','Tick every part you have in the photos below','33 kinds, tools included.',''],
+['0.2','Y','Take one photo of all Arcade parts from above','I compare it with the list.','0.1'],
+['0.3','Y','Take close photos of the ESP32-S3 (both sides) and the back of the screen','Row distance must be 10 holes (25.4 mm). U1 on the screen must have a chip, or touch does not work.',''],
+['0.4','C','Tell you what is missing or wrong, with shop, code and price','','0.2, 0.3']],
+c:[['ESP32-S3','N16R8, 2 USB-C ports, 22 pins on each side'],['Back of the screen','a black chip on U1'],['ESP32-S3 pin rows','10 rows apart']],parts:1},
+{n:'Solder board',q:'Are all 60 tests good?',im:376,s:'Only the board. The main parts stay in their bags.',l:[['../arcade-build/#step-1','Open the Part 1 guide']],t:[
+['1.1','C','Animated guide with 13 steps','Done. Plan in plan.js, checked by script.',''],
+['1.2','Y','Cut the strips and solder the 2 sockets','Rows 16 and 6, B to W. 26 legs.','0.3'],
+['1.3','Y','Solder the 45 wire pins','Rows 18, 4, 3 and 1.','1.2'],
+['1.4','Y','Join 21 pins to the sockets, then do 50 tests','200 \u03a9: joined 00.0 to 03.0, neighbours only a 1.','1.3'],
+['1.5','Y','Make the 3 power rows and wires, then do 10 tests','5V A1 to F1, 3V3 H1 to K1, GND M1 to X1.','1.4'],
+['1.6','C','Check your photos of both sides','','1.5']],
+c:[['Every wire','00.0 to 03.0'],['Every neighbour','only a 1'],['5V, 3V3 and GND','not joined to each other']]},
+{n:'Power',q:'5V and 3.3V in the right places?',im:3393,s:'5V comes in, and the ESP32-S3 turns on for the first time.',l:[['../arcade-3d/#p-usb','See the power wires in 3D']],t:[
+['2.1','C','Make the animated Power guide','Same style: batteries are not used, 5V comes from a charger.','1.6'],
+['2.2','Y','Solder the USB-C socket: black to GND, red to the switch','22AWG wires straight onto the row wires under the board, not through thin jumpers.','2.1'],
+['2.3','Y','Solder the switch to the 5V row, and add the 2 capacitors','2 x 1000uF 16V between 5V and GND. Stripe to GND.','2.2'],
+['2.4','Y','Test for a short, then measure 5V. The ESP32-S3 is still out','200 \u03a9 first, then 20 DCV.','2.3'],
+['2.5','Y','Test the ESP32-S3 alone with its own USB cable','3V3 to GND must not be near 0. Then it shows up on the Mac.','2.4'],
+['2.6','Y','Power off, push the ESP32-S3 in, power on, measure 3V3','USB ports on the left, the A side.','2.5']],
+c:[['5V row, switch on','4.75 to 5.25 V'],['3V3 row, ESP32-S3 out','0 V'],['3V3 row, ESP32-S3 in','3.2 to 3.4 V'],['Touch the ESP32-S3 after 1 minute','not hot']],w:'Never use the back USB-C socket and the ESP32-S3\u2019s own USB port at the same time.'},
+{n:'Screen and touch',q:'Clear picture and touch works?',im:3101,s:'The robot gets its face.',l:[['../arcade-3d/#p-screen','See the 13 wires in 3D']],t:[
+['3.1','C','Make the Screen guide and a small test program','ILI9341, SPI on 21 and 47. Colours, text, and a dot where you touch.','2.6'],
+['3.2','Y','Power off. Plug in the 13 jumper wires, one at a time','VCC goes to 3V3. SDO stays empty.','3.1'],
+['3.3','Y','Test the wires with the multimeter','Every wire end to end, and 3V3 to GND not joined.','3.2'],
+['3.4','Y','Connect the ESP32-S3 to the Mac with its own USB port','I send the program from here.','3.3'],
+['3.5','C','Send the program and correct colours and touch','Turn the picture, set the touch corners.','3.4']],
+c:[['Red, green, blue screens','the right colours'],['Text','straight and sharp'],['Touch all 4 corners','the dot is under your finger']]},
+{n:'Sound',q:'Does it hear and speak clearly?',im:2724,s:'A microphone to listen and a speaker to talk.',l:[['../arcade-3d/#p-mic','Microphone in 3D'],['../arcade-3d/#p-amp','Amplifier in 3D']],t:[
+['4.1','C','Make the Sound guide and a test program','Two sound lines: microphone 4, 5, 6 and amplifier 7, 15, 16.','3.5'],
+['4.2','Y','Plug in the microphone: 6 jumper wires','3V3, never 5V. L/R to GND.','4.1'],
+['4.3','Y','Plug in the amplifier: 5 jumper wires','VIN to 5V. GAIN and SD stay empty.','4.1'],
+['4.4','Y','Put the 2 speaker wires under the green screws','Cut off the white plug first. Never join a speaker wire to GND.','4.3'],
+['4.5','C','Send the program and set the loudness','Voice bar on the screen, test sound, record 3 seconds and play it.','4.2, 4.4']],
+c:[['Speak at 30 cm','the bar on the screen moves'],['Test sound','clear, no loud noise'],['Record 3 seconds','you understand your own voice']],w:'The amplifier needs the back USB-C socket for its 5V. I show you the safe order, so both cables are never in together.'},
+{n:'Buttons, knob and light',q:'Does every control react?',im:2561,s:'Everything you press, turn and see.',l:[['../arcade-3d/#p-knob','Knob in 3D'],['../arcade-3d/#p-led','Light bar in 3D']],t:[
+['5.1','C','Make the Controls guide and a test program','Red 38, blue 17, knob 1, 2 and 8, light bar 18.','4.5'],
+['5.2','Y','Cut jumper wires in half and solder 2 to each button','One leg to its pin, one to GND. Either way round is fine.','5.1'],
+['5.3','Y','Plug in the knob: 5 jumper wires','+ goes to 3V3.','5.1'],
+['5.4','Y','Solder 3 wires to the light bar, with the 330 ohm resistor in DIN','Use the end marked DIN, not DOUT. Heat shrink over the resistor.','5.1'],
+['5.5','C','Send the program and set brightness','Low brightness, so the light uses little power.','5.2, 5.3, 5.4']],
+c:[['Red and blue button','each one shows on the screen'],['Turn the knob','the number goes up and down'],['Light bar','all 8 lights, right colours'],['Everything on together','5V row stays above 4.7 V']]},
+{n:'The brain',q:'Does it answer you?',im:98,s:'Now it becomes a robot: it listens, thinks and talks.',t:[
+['6.1','C','Write the real program: face, clock, menu, volume, press to talk','Runs on the ESP32-S3. Updates over Wi-Fi after the first time.','5.5'],
+['6.2','C','Make the service that listens and answers','Voice to text, then Claude Sonnet 5.6 at medium effort, then text to voice. Its own new container on your home server. I ask you before I make it.','6.1'],
+['6.3','Y','Type your Wi-Fi name and password on the robot\u2019s own setup page','Only you type it. It stays on the ESP32-S3.','6.1'],
+['6.4','Y','Choose its voice and language','I give you samples to listen to: English and Khmer.','6.2'],
+['6.5','C','Test bad cases','No Wi-Fi, server off, long question, stop in the middle.','6.3, 6.4']],
+c:[['Hold red and ask the time','it answers with voice and text'],['Press blue while it talks','it stops at once'],['Turn off the Wi-Fi','it says what is wrong and comes back by itself']]},
+{n:'The case',q:'Does everything fit and close?',im:3336,s:'Printed only after everything works on the table.',l:[['../arcade/','See the case in 3D']],t:[
+['7.1','Y','Measure the real parts, or send photos beside a ruler','Switch, USB-C socket, speaker, knob, light bar, buttons, solder board.','5.5'],
+['7.2','C','Correct the print files','Switch hole, socket hole, knob holder without a nut, light bar space 54 x 10 mm, places for the board and speaker.','7.1'],
+['7.3','Y','Print bed 3 (black) first and try your screen in it','Small and cheap test. The print shop costs about 1 dollar an hour.','7.2'],
+['7.4','Y','Print bed 1 (violet) and bed 2 (violet and gold)','0.2 mm layers, 15% infill, no supports.','7.3'],
+['7.5','Y','Press in the 4 brass inserts and put the parts in','Screen, light bar, buttons, knob, speaker, microphone, board.','7.4'],
+['7.6','Y','Close the back door with 4 screws','Test once more before you close it. Glue the sides last.','7.5']],
+c:[['Screen in the black panel','no gap, the picture is not cut'],['Buttons and knob','move freely'],['Door closed','no wire is pressed']]},
+{n:'Last test',q:'Good for one whole day?',im:1818,s:'Use it for a day, then it is finished.',t:[
+['8.1','Y','Leave it on for one day and use it normally','','7.6'],
+['8.2','Y','Feel the back after 1 hour of use','Warm is fine. Too hot to touch is not.','8.1'],
+['8.3','C','Fix what you did not like, and write down how it all works','Notes, wiring and program saved on GitHub, without passwords.','8.1']],
+c:[['After one day','still on, no restart'],['After 1 hour','warm, not hot'],['You','happy with voice, light and loudness']]}];
+const $=i=>document.getElementById(i),A=k=>`../assets/${k}.jpg`,KEY='arcadePlan';let S={have:{},task:{},ok:{},tech:0,cur:0};try{S=Object.assign(S,JSON.parse(localStorage[KEY]||'{}'))}catch(e){}
+const save=()=>{try{localStorage[KEY]=JSON.stringify(S)}catch(e){}},small=matchMedia('(max-width:900px)');let timer=0,half=0;
+const arrow=(yes)=>`<svg class="ar" viewBox="0 0 300 36" aria-hidden="true"><path class="l" d="M150 0V26"/><path class="h" d="M141 24h18l-9 12z"/>${yes?'<text x="166" y="19">Yes</text>':''}</svg>`;
+function flow(){$('flow').innerHTML=`<div class="end">Start</div>${arrow()}`+F.map((p,i)=>`<div class="stp ${S.ok[i]?'ok':''}" id="p${i}"><button class="bx" data-p="${i}"><img src="${A(p.im)}" alt=""><span><b>${i}. ${p.n}</b><span class="st"></span></span></button>${arrow()}<button class="dm" data-p="${i}" data-t="1"><svg viewBox="0 0 300 124" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true"><path d="M150 3L297 62L150 121L3 62Z"/></svg><b>${p.q}</b></button><svg class="no" viewBox="0 0 92 200" preserveAspectRatio="none" aria-hidden="true"><path class="l" d="M0 190H60V46H14"/><path class="h" d="M15 37v18l-12-9z"/><text x="8" y="182">No</text><text x="26" y="122">Fix</text></svg>${arrow(1)}</div>`).join('')+`<div class="end fin big">Your Arcade is finished</div>`;mark()}
+function mark(){F.forEach((p,i)=>{const e=$('p'+i),m=p.t.filter(t=>t[1]=='Y'),d=m.filter(t=>S.task[t[0]]).length;e.classList.toggle('cur',i==S.cur);e.classList.toggle('ok',!!S.ok[i]);e.querySelector('.bx').setAttribute('aria-current',i==S.cur?'step':'false');e.querySelector('.dm').classList.toggle('lit',i==S.cur&&half==1);e.querySelector('.st').textContent=S.ok[i]?'Done and tested':d?`${d} of ${m.length} done`:p.s.length<38?p.s:`${m.length} things for you`})}
+const task=t=>{const k=t[1]=='C',b=`<i></i><em>${t[0]}</em><span><b>${t[2]}</b><small>${[t[3],t[4]?'Needs '+t[4]+'.':''].filter(Boolean).join(' ')}</small></span>`;return`<li>${k?`<div class="me ${t[0]=='1.1'?'on':''}">${b}</div>`:`<button class="${S.task[t[0]]?'on':''}" data-k="${t[0]}" aria-pressed="${!!S.task[t[0]]}">${b}</button>`}</li>`};
+function parts(){const m=PARTS.flatMap(g=>g[1]).filter(x=>!S.have[x[0]]),n=PARTS.flatMap(g=>g[1]).length;return`<h3 id="pl">Tap every part you have</h3><p class="cnt" id="cnt">${m.length?`${n-m.length} of ${n} found`:`All ${n} are here`}</p>`+PARTS.map(([g,L])=>`<h3>${g}</h3><div class="pg">${L.map(x=>`<button class="${S.have[x[0]]?'on':''}" data-h="${x[0]}" aria-pressed="${!!S.have[x[0]]}">${x[5]?`<img src="${A(x[5])}" alt="" width="420" height="420" loading="lazy">`:'<span class="np">no photo</span>'}<div><b>${x[2]>1?x[2]+' x ':''}${x[1]}</b><span>${x[3]}</span></div></button>`).join('')}</div>`).join('')+`<h3>Still missing</h3><p id="ms">${missing(m)}</p>`}
+const missing=m=>m.length?m.map(x=>`<b>${x[1]}</b>${x[4]?', '+x[4]:''}`).join('<br>'):'Nothing. You can start.';
+function info(){const i=S.cur,p=F[i],Y=p.t.filter(t=>t[1]=='Y'),C=p.t.filter(t=>t[1]=='C');$('info').className=S.tech?'tech':'';
+$('info').innerHTML=`<div class="top"><button class="go" data-play="1">${timer?'Stop':'Play the plan'}</button><button data-tech="1" aria-pressed="${!!S.tech}">Technical notes</button></div><p class="n">Phase ${i} of ${F.length-1}</p><h2>${p.n}</h2><p>${p.s}</p>${p.l?`<div class="row" style="margin-top:14px">${p.l.map(l=>`<a class="b" href="${l[0]}">${l[1]}</a>`).join('')}</div>`:''}${[['You do',Y],['Claude does',C]].sort((a,b)=>a[1][0][0]-b[1][0][0]).map(([n,L])=>`<h3>${n}</h3><ul class="tl">${L.map(task).join('')}</ul>`).join('')}${p.w?`<div class="wn"><b>Careful.</b> ${p.w}</div>`:''}${p.parts?parts():''}<div class="tst"><h3>Your test before phase ${i<F.length-1?i+1:'you finish'}</h3><table>${p.c.map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td></tr>`).join('')}</table><button class="go" data-ok="${i}">${S.ok[i]?'Tested. Tap to undo':'All good, phase is done'}</button></div>`.replace('phase you finish','you finish');
+if(small.matches)$('p'+i).querySelector('.ar').after($('info'));else if($('info').parentNode!=$('wrap'))$('wrap').append($('info'))}
+function pick(i,scroll=true){S.cur=i;save();mark();info();if(!small.matches)$('info').scrollTop=0;if(scroll)$('p'+i).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:small.matches?'start':'center'})}
+function stop(){clearTimeout(timer);timer=0;half=0;mark();info()}
+function play(){const next=()=>{if(half==0){half=1;mark();timer=setTimeout(next,1900)}else{half=0;if(S.cur==F.length-1)return stop();timer=setTimeout(next,2600);pick(S.cur+1)}};half=0;timer=setTimeout(next,2600);pick(0)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.play)return timer?stop():play();if(timer)stop();
+if(d.p){pick(+d.p,small.matches);if(d.t)document.querySelector('.tst').scrollIntoView({behavior:'smooth',block:'center'})}
+else if(d.k){S.task[d.k]=!S.task[d.k];save();mark();const o=S.task[d.k],q=document.querySelector(`[data-k="${d.k}"]`);q.classList.toggle('on',o);q.setAttribute('aria-pressed',o)}
+else if(d.h){S.have[d.h]=!S.have[d.h];save();b.classList.toggle('on',S.have[d.h]);b.setAttribute('aria-pressed',S.have[d.h]);const all=PARTS.flatMap(g=>g[1]),m=all.filter(x=>!S.have[x[0]]);$('cnt').textContent=m.length?`${all.length-m.length} of ${all.length} found`:`All ${all.length} are here`;$('ms').innerHTML=missing(m)}
+else if(d.tech){S.tech=S.tech?0:1;save();$('info').className=S.tech?'tech':'';b.setAttribute('aria-pressed',!!S.tech)}
+else if(d.ok){const i=+d.ok;S.ok[i]=!S.ok[i];save();if(S.ok[i]&&i<F.length-1)pick(i+1);else{mark();info()}}});
+small.addEventListener('change',()=>info());flow();const h=location.hash.match(/^#phase-(\d)$/);pick(h&&F[h[1]]?+h[1]:S.cur,!!h);
+</script></body></html>
