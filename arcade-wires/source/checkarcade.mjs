@@ -1,5 +1,5 @@
 /* Checks the Arcade board plan against the ESP32-S3 pins, the parts and the other pages. Run: bun checkarcade.mjs */
-import { J1, J3, R, RAIL, GROUPS, USED, LINKS, PIECES, LEGS, FEEDS, CHECKS, H, U, colOf, where } from './plan.js';
+import { J1, J3, R, RAIL, GROUPS, USED, LINKS, PIECES, LEGS, FEEDS, CHECKS, H, AT, colOf, where } from './plan.js';
 let bad = 0; const no = (...a) => { bad++; console.log(...a); }, at = {}, net = {}, find = x => net[x] === undefined || net[x] === x ? x : (net[x] = find(net[x])), join = (a, b) => { net[find(a)] = find(b); };
 const RISK = ['0', '3', '45', '46', '19', '20', '35', '36', '37', 'TX', 'RX', '48', 'RST'];
 for (const v of USED) if (RISK.includes(v)) no('PIN NOT SAFE', v);
@@ -19,7 +19,8 @@ for (const l of LINKS) if (!LEGS.some(([c, r]) => c == l.c && r == l.s)) no('LEG
 let nc = 0; const seen = new Set(), glow = new Set(); for (const c of CHECKS) for (const [a, an, b, bn, g] of c.p) { nc++; if (!at[a] || !at[b]) { no('NOTHING IN THIS HOLE', a, b); continue; } if ((find(at[a]) == find(at[b])) != !!c.ok) no(c.ok ? 'NOT JOINED' : 'JOINED', c.k, a, b); for (const [h, n] of [[a, an], [b, bn]]) if (at[h][0] == 'S' && !(' ' + n).endsWith(' ' + at[h].split(':')[1])) no('NAME', h, n, at[h]); seen.add([a, b].sort().join()); g.forEach(x => glow.add(x)); }
 for (const [c, r] of LEGS) for (const d of [c - 1, c + 1]) { const a = at[H(c, r)], b = at[H(d, r)]; if (b && a.split(':')[1] != b.split(':')[1] && !seen.has([H(c, r), H(d, r)].sort().join())) no('NEIGHBOUR NOT TESTED', H(c, r), H(d, r)); }
 LINKS.forEach((l, i) => glow.has('links:' + i) || no('WIRE NOT TESTED', l.v)); FEEDS.forEach(f => glow.has(f[0]) || no('POWER WIRE NOT TESTED', f[0]));
-for (const [t, b] of [['A16', 'X16'], ['T18', 'E18'], ['W6', 'B6'], ['A1', 'X1']]) if (U(t) != b) no('BACK SIDE', t, U(t));
+/* names read from the photo of the real board: 1 to 24 from the left, A (front) to R (back) */
+for (const [n, c, r] of [['A1', 1, 18], ['R1', 1, 1], ['A24', 24, 18], ['P23', 23, R.sockBack], ['F2', 2, R.sockFront], ['D20', 20, R.pinFront]]) if (H(c, r) != n || AT(n).join() != [c, r].join()) no('HOLE NAME', n, H(c, r), AT(n));
 /* the same pins on the wiring page, the case page and the shopping page */
 const read = f => Bun.file(new URL(f, import.meta.url)).text(), main = await read('main.js'), ui = await read('../../arcade/source/ui.js'), shop = await read('../../arcade-board/source/board.js');
 const DEV = { touch: 'screen', turn: 'knob', bus: 'screen' }; for (const g of GROUPS) for (const n in g.p) { const v = g.p[n], d = DEV[g.k] || g.k; if (!main.includes(`['${d}', '${n}', '${v}',`)) no('WIRING PAGE', d, n, v); const w = v.replace('b', ''), nm = d == 'red' || d == 'blue' ? null : n; if (nm) for (const [t, s] of [['CASE PAGE', ui], ['SHOP PAGE', shop]]) if (!s.includes(`['${nm}','${w}'`)) no(t, d, n, w); }

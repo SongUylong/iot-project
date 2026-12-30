@@ -1,7 +1,8 @@
 /* The car's parts on the green solder board: sockets, wires, ESP32 and the 2 red drivers. The board itself and the tools are in greenboard.js. */
 import { T, PI, M, BLK, TIN, GLD, CHIP, SOL, WHT, box, cyl, put, tex, say, pcb, smd, pad } from './kit.js';
 import { hx, hz, joint, strip } from './board.js';
-import { add, COPPER, GOLD, ring } from './greenboard.js';
+import { add, COPPER, GOLD, ring, drawBoard } from './greenboard.js';
+import { CAR } from './face.js';
 export * from './greenboard.js';
 /* ESP32 DevKit V1, 30 pins, names read from Eric's own board. USB to the left. */
 export const TOP = 'VIN GND 13 12 14 27 26 25 33 32 35 34 VN VP EN'.split(' '), BOT = '3V3 GND 15 2 4 RX2 TX2 5 18 19 21 RX0 TX0 22 23'.split(' ');
@@ -18,6 +19,7 @@ export const esp = () => { const e = new T.Group(), L = 50.4, x0 = -9.5 - 17.78,
   for (const z of [-12.7, 12.7]) for (let i = 0; i < 15; i++) { put(e, cyl(.75, .9, 10), SOL, px(i), .4, z); put(e, box(.6, 8, .6), GLD, px(i), -5, z); put(e, box(2.44, 2.5, 2.5), BLK, px(i), -2.65, z); } return e; };
 export const drv = () => { const g = new T.Group(), RED = 0xb3121c; pcb(g, 18.4, 21, RED, (x) => { [[DL, 1.58, 1], [DR, 16.82, -1]].forEach(([N, X, s]) => N.forEach((v, i) => { const y = 10.5 + (i - 3.5) * 2.54; pad(x, X, y, .95); say(x, v, X + s * 1.35, y, 1.05, '#fff', s > 0 ? 'left' : 'right'); })); }, 1.4); put(g, box(4.6, 1.1, 6.6), CHIP, 0, .6, -1.5); put(g, box(3, 1.8, 2), M(0xc98a3c, .5), 0, .9, 7.4); smd(g, 1.6, 4.6); smd(g, -1.6, 4.6); for (const x of [-7.62, 7.62]) for (let i = 0; i < 8; i++) { const z = (i - 3.5) * 2.54; put(g, cyl(.7, .9, 10), SOL, x, .4, z); put(g, box(.6, 8, .6), GLD, x, -5, z); put(g, box(2.5, 2.5, 2.44), BLK, x, -2.65, z); } return g; };
 export const cap = () => { const g = new T.Group(); put(g, cyl(4, 11.5), M(0xffffff, .45, 0, { map: tex(25, 11.5, x => { x.fillStyle = '#10131f'; x.fillRect(0, 0, 25, 11.5); for (const a of [3.2, 15.8]) { say(x, '330\u00b5F', a + 3, 4.4, 2.1); say(x, '25V', a + 3, 7.4, 2.1); } }) }), 0, 7, 0); put(g, cyl(3.7, .3), TIN, 0, 12.8, 0); const s = put(g, new T.CylinderGeometry(4.04, 4.04, 11.3, 16, 1, true, -.4, .8), M(0xe6e8ee, .5, 0, { side: T.DoubleSide }), 0, 7, 0); s.castShadow = false; for (const [z, l] of [[-1.8, 3.4], [1.8, 2.6]]) put(g, cyl(.35, l), TIN, 0, 1.3 - l / 2 + .6, z); return g; };
+drawBoard(CAR);
 add('marks', q => { const t = put(q, new T.PlaneGeometry(70, 50), M(0xffffff, .5, 0, { transparent: true, map: tex(70, 50, x => { for (const k in RAIL) { const [a, b, r] = RAIL[k], X = 35 + hx(a) - 1.2, w = hx(b) - hx(a) + 2.4; x.strokeStyle = COL[k]; x.lineWidth = .5; x.strokeRect(X, 25 + hz(r) - 1.2, w, 2.4); } }) }), 0, .06, 0); t.rotation.x = -PI / 2; t.castShadow = false; });
 add('sockEsp', q => { strip(q, C0, 16, SB, 1); strip(q, C0, 16, SF, 1); }); add('sockDrv', q => { for (const a of DRV) { const s = new T.Group(); for (const c of DC) for (let i = 0; i < 8; i++) strip(s, c, 1, a + i, 1); q.add(s); } });
 add('joints', q => { for (const r of [SB, SF]) for (let i = 0; i < 16; i++) joint(q, C0 + i, r); for (const a of DRV) for (const c of DC) for (let i = 0; i < 8; i++) joint(q, c, a + i); });

@@ -1,4 +1,4 @@
-/* The Arcade solder board as plain data: which pin, which hole, which wire. Checked by checkarcade.mjs, drawn by board.js. Columns 1-24 = A to X, rows 1-18 from back to front (printed 18 to 1). */
+/* The Arcade solder board as plain data: which pin, which hole, which wire. Checked by checkarcade.mjs, drawn by board.js. Columns 1-24 from the left, rows 1-18 from the back (printed R to A). */
 export const J1 = '3V3 3V3 RST 4 5 6 7 15 16 17 18 8 3 46 9 10 11 12 13 14 5V GND'.split(' '), J3 = 'GND TX RX 1 2 42 41 40 39 38 37 36 35 0 45 48 47 21 20 19 GND GND'.split(' ');
 export const hx = c => (c - 12.5) * 2.54, hz = r => (r - 9.5) * 2.54, colOf = i => 23 - i;
 /* one empty row stays between the ESP32 sockets and the wire pins, so a plug never pushes against the ESP32 */
@@ -25,8 +25,8 @@ export const PIECES = [[9, 12, R.pinBack], [3, 4, R.pinBack], [7, 14, R.pinFront
 export const LEGS = [R.sockBack, R.sockFront].flatMap(r => [...new Set([2, 23, ...(r == R.sockBack ? [3] : []), ...LINKS.filter(l => l.s == r).map(l => l.c)])].sort((a, b) => a - b).map(c => [c, r]));
 /* power wires from the ESP32 sockets: id, row name, from, to, length to cut in mm */
 export const FEEDS = [['w_5v', '5V', [3, R.sockBack], [1, R.power], 55], ['w_3v3', '3V3', [23, R.sockBack], [11, R.power], 65], ['w_gnd', 'GND', [23, R.sockFront], [23, R.power], 20]];
-/* hole names: letters on top, U = the letters printed underneath */
-export const H = (c, r) => String.fromCharCode(64 + c) + (19 - r), U = h => String.fromCharCode(153 - h.charCodeAt(0)) + h.slice(1);
+/* hole names as printed on the board: row letter and column number, F23. A hole has the same name on both sides. AT gives the place of a name */
+export const H = (c, r) => String.fromCharCode(83 - r) + c, AT = h => [+h.slice(1), 83 - h.charCodeAt(0)];
 const sock = (c, r) => (r == R.sockBack ? J1 : J3)[23 - c], leg = (c, r) => [H(c, r), 'ESP32 socket, ' + (/^\d/.test(sock(c, r)) ? 'pin ' : '') + sock(c, r)];
 const rail = (k, c) => [H(c, R.power), k + ' row'], same = (a, b) => a == b, near = r => { const on = c => LEGS.some(q => q[0] == c && q[1] == r), L = []; for (let c = 22; c >= 2; c--) if ((on(c) || on(c + 1)) && !same(sock(c, r), sock(c + 1, r))) L.push([...leg(c + 1, r), ...leg(c, r), []]); return L; };
 const join = r => LINKS.flatMap((l, i) => l.s != r ? [] : [[...leg(l.c, r), H(l.c, l.r), 'wire pin ' + l.v, ['links:' + i]], ...(l.e != l.r ? [[...leg(l.c, r), H(l.c, l.e), 'second wire pin ' + l.v, ['links:' + i]]] : [])]);

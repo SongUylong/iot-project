@@ -1,7 +1,7 @@
 /* Draws the Arcade solder board from plan.js. Sizes in mm. */
 import { T, PI, M, BLK, TIN, GLD, CHIP, SOL, WHT, box, cyl, put, tex, say, pcb, pad, smd } from './kit.js';
 import { J1, J3, hx, hz, colOf, R, RAIL, GROUPS, LINKS, PIECES, LEGS, FEEDS, where } from './plan.js';
-import { face } from './face.js';
+import { ARCADE } from './face.js';
 export * from './plan.js';
 export const joint = (g, c, r) => put(g, cyl(.35, 1.5, 14, .95), SOL, hx(c), -2.3, hz(r)).rotation.x = PI;
 export const strip = (g, c0, n, r, tall) => { for (let i = 0; i < n; i++) { const x = hx(c0 + i), z = hz(r); if (tall) { put(g, box(2.44, 8.5, 2.5), BLK, x, 4.25, z); put(g, box(1.1, .2, 1.1), M(0x050506, .9), x, 8.5, z); put(g, box(.6, 3.4, .3), GLD, x, -1.5, z); } else { put(g, box(2.44, 2.5, 2.5), BLK, x, 1.25, z); put(g, box(.64, 8.5, .64), GLD, x, 4.25, z); put(g, box(.64, 3.2, .64), GLD, x, -1.5, z); } } };
@@ -35,7 +35,7 @@ export function arcade(add) {
 /* the finished board, for the wiring page */
 export function makeBoard() {
   const g = new T.Group(), P = {}, add = (k, f) => { const q = new T.Group(); f(q); g.add(q); P[k] = q; };
-  add('board', q => pcb(q, 70, 50, 0x0b6b47, x => face(x), 1.6, x => face(x, true))); arcade(add); add('esp', q => { const e = s3(); e.position.set(0, 12.6, hz(8)); q.add(e); }); return { g, P };
+  add('board', q => pcb(q, 70, 50, ARCADE.color, x => ARCADE.face(x), 1.6, x => ARCADE.face(x, true))); arcade(add); add('esp', q => { const e = s3(); e.position.set(0, 12.6, hz(8)); q.add(e); }); return { g, P };
 }
 /* where a wire plugs in: [x, y, z] on top of the board */
 export const pinAt = v => { const [a, k] = String(v).split('#'); if (RAIL[a]) return [hx(RAIL[a][0] + +k), 5.5, hz(R.power)]; const w = where(v.replace(/b$/, '')); return [hx(w.c), 5.5, hz(/b$/.test(v) ? R.extra : w.r)]; };

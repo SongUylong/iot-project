@@ -1,12 +1,12 @@
-/* Eric's green 5 x 7 cm solder board from KHMERES and the tools, used by the car and the Arcade: letters A to X, rows 18 (letter edge, at the back) to 1. In these files rows still count 1 to 18 from the back. */
+/* Eric's green 5 x 7 cm solder boards and the tools, used by the car and the Arcade. In these files columns count 1 to 24 from the left and rows 1 to 18 from the back; the printed names are in face.js. */
 import { T, PI, M, TIN, box, cyl, put, tex, say, pcb } from './kit.js';
 import { hx, hz } from './plan.js';
 import { seg } from './guide.js';
-import { face } from './face.js';
 export const G = new T.Group(), P = {}, LET = c => String.fromCharCode(64 + c);
 export const add = (k, f) => { const g = new T.Group(); f(g); G.add(g); P[k] = g; };
-add('board', q => pcb(q, 70, 50, 0x0b6b47, x => face(x), 1.6, x => face(x, true)));
-add('ruler', q => { for (const s of [1, -1]) { const t = put(q, new T.PlaneGeometry(84, 62), M(0xffffff, .6, 0, { transparent: true, map: tex(84, 62, x => { for (let c = 1; c <= 24; c++) for (const y of [2.6, 59.4]) say(x, LET(s > 0 ? c : 25 - c), 42 + hx(c), y, 2.1, '#ffc857'); for (let r = 1; r <= 18; r++) for (const sx of [3.4, 80.6]) say(x, String(19 - r), sx, 31 + s * hz(r), 1.8, '#7cf29a'); }) }), 0, s > 0 ? -.2 : -1.4, 0); t.rotation.x = -s * PI / 2; t.castShadow = false; } });
+/* the board itself and the gold and green names beside it. b = CAR or ARCADE from face.js */
+export const drawBoard = b => { add('board', q => pcb(q, 70, 50, b.color, x => b.face(x), 1.6, x => b.face(x, true)));
+  add('ruler', q => { for (const s of [1, -1]) { const t = put(q, new T.PlaneGeometry(84, 62), M(0xffffff, .6, 0, { transparent: true, map: tex(84, 62, x => { for (let c = 1; c <= 24; c++) for (const y of [2.6, 59.4]) { const n = b.col(c, s < 0); say(x, n, 42 + hx(c), y, n.length > 1 ? 1.75 : 2.1, '#ffc857'); } for (let r = 1; r <= 18; r++) for (const sx of [3.4, 80.6]) say(x, b.row(r), sx, 31 + s * hz(r), 1.8, '#7cf29a'); }) }), 0, s > 0 ? -.2 : -1.4, 0); t.rotation.x = -s * PI / 2; t.castShadow = false; } }); };
 export const COPPER = M(0xd08a4e, .35, .85);
 /* helpers that only appear while a step plays */
 export const GOLD = M(0xffc857, .4, .2, { emissive: 0xffa21f, emissiveIntensity: .8 }), ring = (q, c, r) => { put(q, new T.TorusGeometry(1.15, .28, 8, 24), GOLD, hx(c), .3, hz(r)).rotation.x = PI / 2; };

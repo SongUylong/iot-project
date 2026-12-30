@@ -30,10 +30,10 @@ const F=[
 c:[['ESP32-S3','N16R8, 2 USB-C ports, 22 pins on each side'],['Back of the screen','a black chip on U1'],['ESP32-S3 pin rows','10 rows apart']],parts:1},
 {n:'Solder board',q:'Are all 60 tests good?',im:376,s:'Only the board. The main parts stay in their bags.',l:[['../arcade-build/#step-1','Open the Part 1 guide']],t:[
 ['1.1','C','Animated guide with 13 steps','Done. Plan in plan.js, checked by script.',''],
-['1.2','Y','Cut the strips and solder the 2 sockets','Rows 16 and 6, B to W. 26 legs.','0.3'],
-['1.3','Y','Solder the 45 wire pins','Rows 18, 4, 3 and 1.','1.2'],
+['1.2','Y','Cut the strips and solder the 2 sockets','Rows P and F, holes 2 to 23. 26 legs.','0.3'],
+['1.3','Y','Solder the 45 wire pins','Rows R, D, C and A.','1.2'],
 ['1.4','Y','Join 21 pins to the sockets, then do 50 tests','200 \u03a9: joined 00.0 to 03.0, neighbours only a 1.','1.3'],
-['1.5','Y','Make the 3 power rows and wires, then do 10 tests','5V A1 to F1, 3V3 H1 to K1, GND M1 to X1.','1.4'],
+['1.5','Y','Make the 3 power rows and wires, then do 10 tests','5V A1 to A6, 3V3 A8 to A11, GND A13 to A24.','1.4'],
 ['1.6','C','Check your photos of both sides','','1.5']],
 c:[['Every wire','00.0 to 03.0'],['Every neighbour','only a 1'],['5V, 3V3 and GND','not joined to each other']]},
 {n:'Power',q:'5V and 3.3V in the right places?',im:3393,s:'5V comes in, and the ESP32-S3 turns on for the first time.',l:[['../arcade-3d/#p-usb','See the power wires in 3D']],t:[
@@ -42,7 +42,7 @@ c:[['Every wire','00.0 to 03.0'],['Every neighbour','only a 1'],['5V, 3V3 and GN
 ['2.3','Y','Solder the switch to the 5V row, and add the 2 capacitors','2 x 1000uF 16V between 5V and GND. Stripe to GND.','2.2'],
 ['2.4','Y','Test for a short, then measure 5V. The ESP32-S3 is still out','200 \u03a9 first, then 20 DCV.','2.3'],
 ['2.5','Y','Test the ESP32-S3 alone with its own USB cable','3V3 to GND must not be near 0. Then it shows up on the Mac.','2.4'],
-['2.6','Y','Power off, push the ESP32-S3 in, power on, measure 3V3','USB ports on the left, the A side.','2.5']],
+['2.6','Y','Power off, push the ESP32-S3 in, power on, measure 3V3','USB ports on the left, at the printed letters.','2.5']],
 c:[['5V row, switch on','4.75 to 5.25 V'],['3V3 row, ESP32-S3 out','0 V'],['3V3 row, ESP32-S3 in','3.2 to 3.4 V'],['Touch the ESP32-S3 after 1 minute','not hot']],w:'Never use the back USB-C socket and the ESP32-S3\u2019s own USB port at the same time.'},
 {n:'Screen and touch',q:'Clear picture and touch works?',im:3101,s:'The robot gets its face.',l:[['../arcade-3d/#p-screen','See the 13 wires in 3D']],t:[
 ['3.1','C','Make the Screen guide and a small test program','ILI9341, SPI on 21 and 47. Colours, text, and a dot where you touch.','2.6'],
