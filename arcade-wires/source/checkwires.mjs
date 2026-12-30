@@ -33,4 +33,6 @@ console.log(nc + ' one-by-one board checks');
 for (const [t, b] of [['A16', 'X16'], ['A6', 'X6'], ['B6', 'W6'], ['H2', 'Q2'], ['O6', 'J6']]) if (U(t) !== b) { bad++; console.log('BACK SIDE', t, U(t), b); }
 /* the back GND leg has no wire on the board: with an empty socket it is not GND */
 if ((await Bun.file(new URL('car2.js', import.meta.url)).text()).includes('hole(1, SB)')) { bad++; console.log('EMPTY SOCKET: the back GND hole is not connected, use OUT- or hole(1, SF)'); }
+/* the holes of the GND row have no solder on top: never a place for a tip on the top side */
+if (/top\('[A-P]2'\)/.test(await Bun.file(new URL('car2.js', import.meta.url)).text())) { bad++; console.log('GND ROW FROM THE TOP: no solder there, use OUT-'); }
 if (bad) process.exitCode = 1; console.log(bad ? bad + ' problems' : 'all wires match: ' + want.length + ' connections, ' + Object.keys(groups).length + ' separate nets, 8 motor legs');
