@@ -32,14 +32,14 @@ const dialSet = i => { dial.rotation.y = -near(i); const [x, z] = at(Math.round(
 /* sets the dial and the screen by hand, after a check has drawn its own */
 export const byHand = (i, s) => { dialSet(i); lcdSet(s); };
 export const Q = (x, y, z) => new T.Quaternion().setFromUnitVectors(DOWN, V([x, y, z]).normalize()), LEAN = { 1: [Q(.4, -1, -.75), Q(-.4, -1, -.75)], '-1': [Q(.4, 1, .75), Q(-.4, 1, .75)] };
-/* a check: list = [red tip, black tip, reading, good?, wires it proves, caption, good range, tips stay away, dial position for this place, how far the red tip slides along a row]; from and to = dial positions */
+/* a check: list = [red tip, black tip, reading (a text, or a function of the seconds for a number that moves), good?, wires it proves, caption, good range, tips stay away, dial position for this place, how far the red tip slides along a row]; from and to = dial positions */
 export const DM = 2.8, LEAD = 1.5;
 export function check(list, { to = OHM, from = to, spot = [-166, -9, 50], scale = .62, size = 1.5, sg = 1, cap = [-60, 24, -76], rest, before, plain, lean, halo = 1, lead = LEAD, good = [spot[0], spot[1] + sg * 16, spot[2] - sg * (63 * scale + 7)] } = {}) {
   const d = lead + list.length * DM + .2, idle = to == VOLT ? '0.00' : '1', home = rest || [[spot[0] + 34, spot[1] + sg * 3, spot[2] + sg * 6], [spot[0] + 40, spot[1] + sg * 3, spot[2] + sg * 16]];
   const now = t => { const k = Math.floor((t - lead) / DM); return t < lead ? [-1, 0] : [Math.min(k, list.length - 1), t - lead - Math.min(k, list.length - 1) * DM]; };
   const f = t => {
     before?.(t); body.position.set(...spot); body.scale.setScalar(scale); body.rotation.x = sg > 0 ? 0 : PI; const o = seg(t, .2, 1.1); const [k, u] = now(t), dp = i => list[i]?.[8] ?? to, dn = dp(Math.max(k, 0)), idl = dn == VOLT + 1 ? '00.0' : dn >= OHM && dn <= OHM + 4 ? '1' : '0.00'; dialSet(k < 1 ? from + (dn - from) * o : dp(k - 1) + (dn - dp(k - 1)) * seg(u, .1, .75));
-    const  a = k < 1 ? home : list[k - 1], b = k < 0 ? home : list[k], m = seg(u, 0, .85), touch = k >= 0 && u > .85 && !list[k][7], val = k < 0 ? '' : list[k][2];
+    const  a = k < 1 ? home : list[k - 1], b = k < 0 ? home : list[k], m = seg(u, 0, .85), touch = k >= 0 && u > .85 && !list[k][7], vv = k < 0 ? '' : list[k][2], val = typeof vv == 'function' ? vv(u) : vv;
     lcdSet(broken && touch ? val == '1' ? '00.3' : idl : from == OFF && t < .5 ? '' : !touch ? idl : u < 1.05 && val != '1' && dn == VOLT ? (+val * .93).toFixed(2) : val);
     tips.forEach((p, n) => { p.scale.setScalar(size * .75); p.quaternion.copy((lean || LEAN[sg])[n]); p.position.set(...[0, 1, 2].map(i => a[n][i] + (b[n][i] - a[n][i]) * m)); if (a[n].some((v, i) => Math.abs(v - b[n][i]) > .1)) p.position.y += sg * Math.sin(m * PI) * 14; if (touch && !n && list[k][9]) p.position.x += list[k][9] * seg(u, 1.1, 2.6); p.updateMatrix(); });
     halos.forEach((h, n) => { h.visible = touch; if (touch) { h.position.set(...b[n]); h.position.y += sg * .3; if (!n && list[k][9]) h.position.x += list[k][9] * seg(u, 1.1, 2.6); h.scale.setScalar(halo * size * (.75 + .3 * Math.abs(Math.sin((u - .85) * 4)))); h.material.color.set(broken ? 0xff3df0 : b[3] === false ? 0xffc857 : 0x7cf29a); } });
