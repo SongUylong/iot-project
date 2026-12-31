@@ -10,10 +10,15 @@ Board options: `PSRAM=opi, FlashSize=16M, PartitionScheme=app3M_fat9M_16MB, USBM
 
 **Controls:** hold red to talk, blue goes home, the knob changes the loudness or chooses, press the knob for OK.
 
-**This screen is special.** It ignores the command that turns the picture sideways, and it shows red and blue swapped. `arcade/panel.h` does both in the program, and `arcade/test/panel_test.cpp` checks that on a computer. `arcade-test` does not have this fix yet, so its picture is wrong on this screen.
+**This screen is special.** It ignores the command that turns the picture sideways, and it reads blue first. So `arcade/gfx.h` and `arcade/screen.h` paint everything already turned. `arcade-test` does not have this yet, so its picture is wrong on this screen.
 
-The screen is drawn in memory and only the dots that changed are sent, so it does not flicker.
-`arcade/art.h` is made by `arcade/make_art.py` from the pixel world and the fonts in `../arcade/source`.
+**How the drawing works.** Each page is described again for every picture, up to 60 times a second. The screen is seen as 20 x 15 squares, and only the squares that changed are painted and sent. On the robot: about 2 ms to draw the home page, 50 ms for a whole new page.
+
+**Wi-Fi.** The robot opens its own small Wi-Fi with a new password every time and shows it as a QR code (`arcade/phone.h`, `arcade/qr.h`). The password can also be typed on the robot.
+
+**Lines over USB** help to test it: `info`, `shot`, `check` and more, see the top of `arcade/arcade.ino`.
+
+`arcade/art.h` is made by `arcade/make_art.py` and `arcade/world.py`, from the pixel world and the fonts in `../arcade/source`.
 The Wi-Fi password is typed on the robot and stays in its chip. It is not in this repository.
 
 The first time, the factory program must be replaced by hand: hold BOOT, tap RST, let go of BOOT. After that the Mac can send programs alone.
