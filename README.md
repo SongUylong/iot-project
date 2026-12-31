@@ -10,6 +10,7 @@ Two small ESP32 projects in the Lumen style, with guides you can open in a brows
 | [`arcade-wires/`](arcade-wires) | The Arcade on a table in 3D: every real part, every wire, one at a time |
 | [`arcade-board/`](arcade-board) | The Arcade wiring board, with a photo of every part |
 | [`racer/`](racer) | **Lumen Racer**: a metal car with 4 mecanum wheels and an Xbox controller. 3D car, test drive, wiring and build steps. |
+| [`site/dist/racer-38/`](site/dist/racer-38) | The car's new solder board for a 38-pin ESP32: 22 animated steps, 123 multimeter tests. Source: `arcade-wires/source/car38*` |
 | [`firmware/`](firmware) | The programs for the ESP32-S3: `arcade` is the robot itself, `arcade-test` tests every part |
 | [`site/`](site) | The website: home page and the shopping list by shop |
 

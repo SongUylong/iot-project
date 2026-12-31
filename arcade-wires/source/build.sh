@@ -81,3 +81,11 @@ bun checkwires.mjs
 bun build car2.js --minify --target=browser --format=iife --outfile="$Z/car2.js" >/dev/null
 for p in 2:power 3:motors 4:lights; do mkdir -p "$Z/${p#*:}"; cp "car-part${p%%:*}.html" "$Z/${p#*:}/index.html"; done
 echo "done: racer-build parts 2 to 4"
+# Car, the new board for the 38-pin ESP32 on the black 5 x 7 cm board. The 2 photos in img/ are Eric's, made by hand
+Z=../../site/dist/racer-38
+mkdir -p "$Z/img"
+bun checkcar38.mjs
+bun build car38.js --minify --target=browser --format=iife --outfile="$Z/car38.js" >/dev/null
+cp car38.html "$Z/index.html"
+cp checker.js "$Z/checker.js"
+echo "done: racer-38"
