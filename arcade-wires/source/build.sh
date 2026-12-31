@@ -51,6 +51,8 @@ page = open('arcade-plan.html').read(); assert page.count('/*PARTS*/[]') == 1
 open(sys.argv[1] + '/index.html', 'w').write(page.replace('/*PARTS*/[]', json.dumps(D, ensure_ascii=False)))
 print('done: arcade-plan,', sum(len(g) for _, g in D), 'parts')
 P
+# The plan for the microphone and the voice
+mkdir -p ../../site/dist/arcade-voice; cp arcade-voice.html ../../site/dist/arcade-voice/index.html
 # Arcade from zero, part 1: only the solder board
 Z=../../site/dist/arcade-build
 mkdir -p "$Z"
