@@ -5,8 +5,8 @@
 #include <sys/time.h>
 #include "hw.h"
 #include "phone.h"
-enum Page : uint8_t { HOME, MENU, FACE, TALK, TIMER, GAME, LIGHT, SET, WIFI, KEYS, CAL, ALARM_, PHONE };
-static const char *PAGE[] = {"home", "menu", "face", "talk", "timer", "game", "light", "set", "wifi", "keys", "cal", "alarm", "phone"};
+enum Page : uint8_t { HOME, MENU, FACE, TALK, TIMER, GAME, LIGHT, SET, WIFI, KEYS, CAL, ALARM_, PHONE, SOUND };
+static const char *PAGE[] = {"home", "menu", "face", "talk", "timer", "game", "light", "set", "wifi", "keys", "cal", "alarm", "phone", "sound"};
 static Page page = HOME; static uint32_t t0 = 0, volT = 0, lastUse = 0, now_ = 0; static int sel = 0; static float since() { return (now_ - t0) / 1000.f; }
 
 /* ---------- sounds ---------- */
@@ -131,8 +131,21 @@ static void drawLight() { rect(0, 0, W, H, BG); title("Sign light"); if (turn) {
 static uint8_t sBright = 4;
 static void row(int y, const char *n, int v, int hi, int id) { text(S, 14, y + 12, n, FG); button(136, y, 38, 36, "-", id); button(270, y, 38, 36, "+", id + 1); for (int i = 0; i < hi; i++) rect(182 + i * 82 / hi, y + 10, 82 / hi - 2, 16, i < v ? GOLD : DIM); }
 static void setVol(int v) { vol = constrain(v, 0, 10); prefs.putUChar("vol", vol); play({{784, 60, TRI, 90}}); }
-static void drawSet() { rect(0, 0, W, H, BG); title("Settings"); row(46, "Loudness", vol, 10, 10); row(88, "Screen light", sBright, 5, 12); if (tapId == 10) setVol(vol - 1); if (tapId == 11) setVol(vol + 1); if (tapId == 12 || tapId == 13) { sBright = constrain(sBright + (tapId == 13 ? 1 : -1), 1, 5); prefs.putUChar("sb", sBright); sTick(); } if (turn) setVol(vol + turn);
-  button(14, 134, 142, 40, "Set the touch", 14); button(164, 134, 142, 40, "Turn the picture", 17); button(14, 182, 142, 40, knobWay > 0 ? "Knob: normal" : "Knob: turned", 15); button(164, 182, 142, 40, online() ? WiFi.SSID().substring(0, 16) : String("Set up Wi-Fi"), 16); if (tapId == 17) { turnPicture(); sTap(); } if (tapId == 14) go(CAL); if (tapId == 15) { knobWay = -knobWay; prefs.putChar("kw", knobWay); sTap(); } if (tapId == 16) go(WIFI); }
+static void drawSet() { rect(0, 0, W, H, BG); title("Settings"); row(42, "Loudness", vol, 10, 10); row(82, "Screen light", sBright, 5, 12); if (tapId == 10) setVol(vol - 1); if (tapId == 11) setVol(vol + 1); if (tapId == 12 || tapId == 13) { sBright = constrain(sBright + (tapId == 13 ? 1 : -1), 1, 5); prefs.putUChar("sb", sBright); sTick(); } if (turn) setVol(vol + turn);
+  button(14, 124, 142, 34, "Set the touch", 14); button(164, 124, 142, 34, "Turn the picture", 17); button(14, 200, 292, 34, "Test the speaker", 18, true); if (tapId == 18 || press.hit) go(SOUND); button(14, 162, 142, 34, knobWay > 0 ? "Knob: normal" : "Knob: turned", 15); button(164, 162, 142, 34, online() ? WiFi.SSID().substring(0, 16) : String("Set up Wi-Fi"), 16); if (tapId == 17) { turnPicture(); sTap(); } if (tapId == 14) go(CAL); if (tapId == 15) { knobWay = -knobWay; prefs.putChar("kw", knobWay); sTap(); } if (tapId == 16) go(WIFI); }
+
+/* ---------- speaker test: 4 notes, and the robot's own microphone listens to each of them ---------- */
+static const int NOTE4[4] = {400, 800, 1600, 3200}; static float got[4]; static int sndS = 0, sndVol = 0; static uint32_t sndT = 0;
+static float toneAt(int ms, int len, float f) { const int a = ms * RATE / 1000, n = len * RATE / 1000; if (a + n > recLen) return 0; const float c = 2 * cosf(6.28319f * f / RATE); float p = 0, q = 0; for (int i = 0; i < n; i++) { const float s = rec[a + i] + c * p - q; q = p; p = s; } return sqrtf(max(0.f, p * p + q * q - c * p * q)) * 2 / n; }
+static void soundEnd() { if (sndS == 1) { recOn = false; vol = sndVol; xQueueReset(notes); } sndS = 0; }
+static void drawSound() {
+  if (sndS == 0) { sndS = 1; sndT = now_; sndVol = vol; if (vol < 5) vol = 5; parrot = recOn = false; recLen = 0; recPeak = 0; play({{0, 350, REST, 0}, {400, 650, TRI, 100}, {0, 150, REST, 0}, {800, 650, TRI, 100}, {0, 150, REST, 0}, {1600, 650, TRI, 100}, {0, 150, REST, 0}, {3200, 650, TRI, 100}}); recOn = true; }
+  const int ms = now_ - sndT; if (sndS == 1 && ms > 3700) { recOn = false; vol = sndVol; sndS = 2; String o = "SPEAKER"; for (int i = 0; i < 4; i++) { const float s = toneAt(350 + i * 800 + 160, 380, NOTE4[i]), q = max(toneAt(20, 260, NOTE4[i]), 6.f); got[i] = constrain(20 * log10f(max(s, 1.f) / q), 0.f, 60.f); o += " " + String(NOTE4[i]) + "Hz +" + String(got[i], 0) + "dB"; } o += " peak " + String(float(recPeak), 0) + (Serial.isPlugged() ? " on the Mac cable" : " on the charger"); prefs.putString("snd", o); Serial.println(o); }
+  int good = 0; for (float g : got) good += g > 14; sky(12); title("Test the speaker"); const int k = sndS == 1 ? (ms - 350) / 800 : -1, in = (ms - 350) % 800; const bool on = sndS == 1 && ms > 350 && k < 4 && in < 650; friend_(70, 104 - (on ? abs(int(6 * sinf(now_ / 90.f))) : 0), 9, on ? 1 : 0, sndS == 1 ? 3 : good == 4 ? 1 : 0, 0, false, blinkNow());
+  for (int i = 0; i < 4; i++) { const int x = 142 + i * 42; const float u = sndS == 2 ? got[i] / 45 : on && k == i ? .55f + .3f * fabsf(sinf(now_ / 70.f)) : 0; panel(x, 52, 34, 92, BOX, sndS == 1 && k == i ? GOLD : VIO); const int h = constrain(int(82 * u), 3, 82); rect(x + 6, 139 - h, 22, h, sndS == 2 ? got[i] > 14 ? GREEN : ROSE : GOLD); }
+  panel(12, 152, 296, 42, BOX, sndS == 1 ? CYAN : good == 4 ? GREEN : ROSE); if (sndS == 1) { mid(S, 160, 158, "Listen: 4 notes, low to high", FG); mid(R, 160, 174, "I listen too", LAV); } else if (good == 4) { mid(S, 160, 158, "I heard all 4 notes", GREEN); mid(R, 160, 174, "Clean for you too? Then it is good", FG); } else if (good) { mid(S, 160, 158, "I heard " + String(good) + " of 4 notes", GOLD); mid(R, 160, 174, "Be quiet around me and try again", FG); } else { const bool m = Serial.isPlugged(); mid(S, 160, 158, m ? "No sound on the Mac cable" : "I heard nothing", ROSE); mid(R, 160, 174, m ? "Use the charger, then test again" : "Check the amplifier and its screws", FG); }
+  button(12, 202, 142, 32, "Settings", 5); button(162, 202, 146, 32, sndS == 1 ? "Playing" : "Play again", 6, true); if (sndS == 2 && (tapId == 6 || press.hit)) { sndS = 0; for (float &g : got) g = 0; } if (tapId == 5) { soundEnd(); go(SET); }
+}
 
 /* ---------- Wi-Fi. The password is typed on the robot or on the phone, it stays in this chip, and it is never sent over USB ---------- */
 static int top = 0, kb = 0; static String pass; static bool showPass = true, caps = false;
@@ -170,8 +183,8 @@ static void drawCal() {
 }
 static void drawVol() { if (now_ - volT > 1300 || !volT) return; panel(70, 88, 180, 58, BOX, GOLD); mid(S, 160, 98, "Loudness " + String(vol), FG); for (int i = 0; i < 10; i++) rect(84 + i * 15, 120, 12, 14, i < vol ? GOLD : DIM); }
 static void draw() {
-  now_ = millis(); tapId = tp.tap ? hitAt(tp.x, tp.y) : -1; heldId = tp.down ? hitAt(tp.x, tp.y) : -1; memcpy(old_, hits, sizeof(Hit) * nHit); nOld = nHit; nHit = 0; if (page != PHONE && phoneOn()) phoneStop(); bool use = tp.down || red.hit || blue.hit || press.hit || turn; if (use) lastUse = now_; if (tRun && timerLeft() <= 0) { tRun = false; tLeft = 0; page = MENU; go(ALARM_, false); }
+  now_ = millis(); tapId = tp.tap ? hitAt(tp.x, tp.y) : -1; heldId = tp.down ? hitAt(tp.x, tp.y) : -1; memcpy(old_, hits, sizeof(Hit) * nHit); nOld = nHit; nHit = 0; if (page != PHONE && phoneOn()) phoneStop(); if (page != SOUND && sndS) soundEnd(); bool use = tp.down || red.hit || blue.hit || press.hit || turn; if (use) lastUse = now_; if (tRun && timerLeft() <= 0) { tRun = false; tLeft = 0; page = MENU; go(ALARM_, false); }
   if (blue.hit && page != ALARM_ && page != CAL) { if (page == TALK) { recOn = parrot = false; } if (page == KEYS) pass = ""; if (page != HOME) go(HOME); } if (tapId == 99) go(HOME); if (red.hit && (page == HOME || page == FACE || page == MENU)) talkStart(); if (turn && (page == HOME || page == FACE || page == TALK || page == ALARM_)) { setVol(vol + turn); volT = now_; }
-  static void (*const DRAW[])() = {drawHome, drawMenu, drawFace, drawTalk, drawTimer, drawGame, drawLight, drawSet, drawWifi, drawKeys, drawCal, drawAlarm, drawPhone}; DRAW[page](); drawVol(); tapId = -1; if (now_ - lastUse > 180000 && (page == MENU || page == SET || page == LIGHT || (page == GAME && gs != 1))) go(HOME, false);
+  static void (*const DRAW[])() = {drawHome, drawMenu, drawFace, drawTalk, drawTimer, drawGame, drawLight, drawSet, drawWifi, drawKeys, drawCal, drawAlarm, drawPhone, drawSound}; DRAW[page](); drawVol(); tapId = -1; if (now_ - lastUse > 180000 && (page == MENU || page == SET || page == LIGHT || (page == GAME && gs != 1))) go(HOME, false);
   static int lt = -1; int want = nightNow() && now_ - lastUse > 60000 && page != ALARM_ ? 18 : 20 * sBright; if (want != lt) light(lt = want); lights();
 }

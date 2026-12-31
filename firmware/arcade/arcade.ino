@@ -1,6 +1,6 @@
 /* Lumen Arcade, the program of the desk robot. Board: ESP32-S3 N16R8. No extra libraries, only the ESP32 core.
    gfx.h = drawing, screen.h = sending, hw.h = the other parts, app.h = the pages, phone.h = Wi-Fi from a phone, art.h = picture and fonts (made by make_art.py and world.py).
-   Lines over USB help to test from the Mac: shot | page NAME | tap X Y | red | hold MS (red) | blue | press | turn N | time SECONDS | flip | nets | nowifi | check | info */
+   Lines over USB help to test from the Mac: shot | page NAME | tap X Y | red | hold MS (red) | blue | press | turn N | time SECONDS | flip | nets | nowifi | sound | check | info */
 #include "app.h"
 
 /* sends a picture of the page over USB. It is painted again from the list, so it shows what the program wants, not what the glass shows */
@@ -14,7 +14,7 @@ static float msDraw = 0, msSend = 0, msMost = 0; static int frames = 0; static u
 static void line(const String &s) {
   auto two_ = [&](int from, int &x, int &y) { int k = s.indexOf(' ', from); x = s.substring(from, k).toInt(); y = s.substring(k + 1).toInt(); }; int x, y;
   if (s == "shot") sendShot(); else if (s == "check") check(); else if (s == "red") red.hold = millis() + 60; else if (s.startsWith("hold ")) red.hold = millis() + s.substring(5).toInt(); else if (s == "blue") blue.hold = millis() + 60; else if (s == "press") press.hold = millis() + 60; else if (s.startsWith("turn ")) fakeTurn = s.substring(5).toInt();
-  else if (s.startsWith("tap ")) { two_(4, x, y); tp.x = tp.ux = x; tp.y = tp.uy = y; tp.tap = tp.rel = true; } else if (s.startsWith("page ")) { for (int i = 0; i < 13; i++) if (s.substring(5) == PAGE[i]) go(Page(i), false); } else if (s.startsWith("time ")) { timeval t = {time_t(s.substring(5).toInt()), 0}; settimeofday(&t, nullptr); Serial.println("TIME set"); } else if (s == "flip") turnPicture(); else if (s == "nowifi") wifiGo("No such Wi-Fi", "12345678"); else if (s == "nets") Serial.printf("NETS %d, page data %u letters\n", nNet, netsJson().length());
+  else if (s.startsWith("tap ")) { two_(4, x, y); tp.x = tp.ux = x; tp.y = tp.uy = y; tp.tap = tp.rel = true; } else if (s.startsWith("page ")) { for (int i = 0; i < 14; i++) if (s.substring(5) == PAGE[i]) go(Page(i), false); } else if (s.startsWith("time ")) { timeval t = {time_t(s.substring(5).toInt()), 0}; settimeofday(&t, nullptr); Serial.println("TIME set"); } else if (s == "flip") turnPicture(); else if (s == "nowifi") wifiGo("No such Wi-Fi", "12345678"); else if (s == "sound") Serial.println("LAST " + prefs.getString("snd", "no speaker test yet")); else if (s == "nets") Serial.printf("NETS %d, page data %u letters\n", nNet, netsJson().length());
   else if (s == "info") { float n = max(1, frames), sec = (millis() - statT) / 1000.f; Serial.printf("INFO %s | %.0f pictures a second, draw %.1f ms, paint and send %.1f ms, most %.1f ms, %.0f KB a second | up %lus reset %d free %uKB low %uKB | touch %d wifi %d clock %d vol %d typed %d\n", PAGE[page], n / sec, msDraw / n, msSend / n, msMost, nBytes / 1024.f / sec, millis() / 1000, int(esp_reset_reason()), unsigned(ESP.getFreeHeap() >> 10), unsigned(ESP.getMinFreeHeap() >> 10), cal.ok, online(), clockOk(), vol, pass.length()); msDraw = msSend = msMost = 0; frames = 0; nBytes = 0; statT = millis(); }
 }
 void setup() {
@@ -27,6 +27,6 @@ void setup() {
 /* touch and buttons are looked at all the time, the picture changes up to 60 times a second while something happens, and 30 times when it is quiet */
 void loop() {
   static uint32_t next = 0; readTouch(); red.read(); blue.read(); press.read(); const uint32_t ms = millis(); if (int32_t(ms - next) < 0) { delay(2); return; }
-  const bool busy = ms - lastUse < 4000 || page == GAME || page == TALK || page == ALARM_ || page == FACE; next = max(next + (busy ? 16 : 33), ms + 2); readKnob(); const uint32_t a = micros(); frameStart(); draw(); const uint32_t b = micros(); frameEnd(); const float d = (b - a) / 1000.f, e = (micros() - b) / 1000.f; msDraw += d; msSend += e; msMost = max(msMost, d + e); frames++; seen(); wifiLoop();
+  const bool busy = ms - lastUse < 4000 || page == GAME || page == TALK || page == ALARM_ || page == FACE || page == SOUND; next = max(next + (busy ? 16 : 33), ms + 2); readKnob(); const uint32_t a = micros(); frameStart(); draw(); const uint32_t b = micros(); frameEnd(); const float d = (b - a) / 1000.f, e = (micros() - b) / 1000.f; msDraw += d; msSend += e; msMost = max(msMost, d + e); frames++; seen(); wifiLoop();
   static String in; while (Serial.available()) { char c = Serial.read(); if (c == '\n') { in.trim(); line(in); in = ""; } else if (in.length() < 60) in += c; }
 }
