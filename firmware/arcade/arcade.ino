@@ -20,7 +20,7 @@ static void line(const String &s) {
 void setup() {
   Serial.setRxBufferSize(512); Serial.begin(115200); Serial.setTxTimeoutMs(5); setenv("TZ", "<+07>-7", 1); tzset(); hwBegin();
   vol = prefs.getUChar("vol", 6); sBright = prefs.getUChar("sb", 5); lMode = prefs.getUChar("lm", 0); lBright = prefs.getUChar("lb", 2); knobWay = prefs.getChar("kw", 1); best = prefs.getInt("best", 0);
-  WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t i) { wifiWhy = i.wifi_sta_disconnected.reason; }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED); WiFi.mode(WIFI_STA); WiFi.setAutoReconnect(true); WiFi.begin();
+  WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t i) { const uint8_t r = i.wifi_sta_disconnected.reason; if (r != 8 && r != 36) wifiWhy = r; /* 8 and 36: we left by ourselves */ }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED); WiFi.mode(WIFI_STA); WiFi.setAutoReconnect(true); WiFi.begin();
   for (int i = 0; i <= 60; i++) { now_ = millis(); frameStart(); sky(6); panel(48, 70, 224, 92, BOX, VIO); mid(C, 160, 84, "LUMEN", mix(DIM, GOLD, min(15, i))); mid(S, 160, 134, "arcade", LAV); for (int k = 0; k < 5; k++) star(66 + k * 47, 60 + (k % 2) * 112, max(0.f, sinf(i / 7.f - k))); frameEnd(); if (!i) { landed(); light(100); sHello(); } uint32_t c[8]; for (int k = 0; k < 8; k++) c[k] = k < i / 6 ? 0x201403 : 0; bar(c); delay(18); }
   Serial.println("BOOT Lumen Arcade"); lastUse = millis(); page = HOME; t0 = 0; go(cal.ok ? HOME : CAL, false); statT = millis();
 }
