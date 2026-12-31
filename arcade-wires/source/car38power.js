@@ -1,13 +1,13 @@
 /* Everything around the car's new board: batteries, fuse, switch, 5V module, motors and lights, with their wires, animations and tests. The parts are drawn in carparts.js. Names: w_L... = wires with the letters of the board up, w_U... = the same with the board turned over. Sizes in mm. */
 import { T, PI, M, BLK, TIN, SOL, GLD, box, cyl, put } from './kit.js';
-import { P, add, Y } from './greenboard.js';
+import { P, add, Y, aim } from './greenboard.js';
 import { seg } from './guide.js';
 import { tt, cap104, lay, spot, TABS } from './motor.js';
 import { lamp, JOINT, RES, SHORT } from './lamp.js';
 import { check, LEAD, DM, VOLT, OHM } from './meter.js';
 import { CON, NOT } from './checks.js';
-import { FL, V3, BM, BK, CH, BT2, PAD, hot, rocker, press } from './carparts.js';
-import { X, Z, W, AT, COLOR, CABLES, PLUG, cap } from './car38board.js';
+import { FL, V3, BM, BK, CH, BT2, PAD, rocker, press } from './carparts.js';
+import { X, Z, W, AT, COLOR, CABLES, PLUG, cap, esp38 } from './car38board.js';
 const F = FL, on = L => L.map(i => 'w_' + i), pd = (k, m, q) => { const [x, y, z] = PAD(k, m, q); return [x, y + .4, z]; };
 /* ---------- wires: points from one end to the other ---------- */
 export const R = {};
@@ -30,7 +30,21 @@ cable('Lim', 'black', 1, [PAD('buck', BK, 'im'), [8, F + 5, 48], [-4, F + 7, 38]
 /* the plug of the jumper wire: on the ESP32 pin V5, and lying free on the table */
 const OP = PAD('buck', BK, 'op'), [vx, , vz] = PLUG;
 cable('Lop', 'red', 0, [OP, [42, F + 5, 70], [32, F + 1.6, 78], [4, F + 1.6, 78], [-16, F + 1.6, 68], [-28, F + 1.4, 42], [-42, F + 1.4, 22], [-47, F + 1.4, -4], [-45, F + .9, -16], [vx, F + 1.1, vz], [vx, -5, vz]], '5V module OUT+', 'pin V5', { more: q => put(q, box(2.5, 14, 2.5, .15), M(0x77778c, .5), vx, 1.5, vz) });
-cable('Lfree', 'red', 0, [OP, [42, F + 5, 70], [34, F + 1.6, 80], [12, F + 1.6, 80], [-4, F + 1.6, 77]], '5V module OUT+', 'the 5V plug', { more: q => { put(q, box(14, 2.5, 2.5, .15), M(0x3b3b46, .5), -11, F + 1.6, 77); put(q, box(.4, 1, 1), GLD, -18.05, F + 1.6, 77); } });
+/* the plug is one half of a jumper wire: a socket, opening to the left, and its thin wire. It is joined to the red cable of OUT+ at JX */
+const JX = 9, JY = F + 1.6, JZ = 92, DK = M(0x44444f, .5), CU = M(0xd9925a, .35, .8), SLV = M(0x6b6b80, .55), rodX = (q, r, x0, x1, m) => { const o = put(q, cyl(r, x1 - x0, 14), m, (x0 + x1) / 2, 0, 0); o.rotation.z = PI / 2; return o; };
+const socket = q => { put(q, box(14, 2.5, 2.5, .15), DK, -32, 0, 0); put(q, box(.1, 1.7, 1.7), GLD, -39.02, 0, 0); put(q, box(.12, 1, 1), M(0x050507, .9), -39.04, 0, 0); put(q, box(3.4, .1, 1.1), GLD, -30.5, 1.24, 0); rodX(q, .62, -25, -5, M(COLOR.red, .45)); }, plugAt = (q, f) => { const g = new T.Group(); g.position.set(JX, JY, JZ); f(g); q.add(g); return g; };
+const PA = [OP, [42, F + 5, 68.5], [47, JY + .6, 80], [40, JY, 91.4], [31, JY, JZ], [22, JY, JZ], [14, JY, JZ]];
+cable('Lfree', 'red', 1, PA, '5V module OUT+', 'the 5V plug', { more: q => { q.children[2].scale.setScalar(.01); plugAt(q, g => { socket(g); rodX(g, 1.45, -8, 8, SLV); }); } });
+/* the same in pieces, for the step that makes it */
+cable('PA', 'red', 1, PA, '5V module OUT+', 'its free end', { more: q => { q.children[2].scale.setScalar(.01); plugAt(q, g => rodX(g, .5, -4, 5, CU)); } });
+add('pIns', q => { plugAt(q, g => rodX(g, .95, -4, 5, M(COLOR.red, .45))); plugAt(q, g => rodX(g, .62, -5, 3, M(COLOR.red, .45))); });
+add('pJ', q => plugAt(q, g => { socket(g); rodX(g, .34, -5, 3, CU); })); add('pOff', q => plugAt(q, g => { rodX(g, .62, 3, 12, M(COLOR.red, .45)); put(g, box(8, 2.5, 2.5, .15), DK, 16, 0, 0); rodX(g, .32, 20, 26, GLD); }));
+add('pTw', q => plugAt(q, g => { for (const k of [0, 1]) put(g, new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => new T.Vector3(-4.5 + i * .23, Math.sin(i * .55 + k * PI) * .5, Math.cos(i * .55 + k * PI) * .5))), 90, .3, 8), CU); }));
+add('pSol', q => plugAt(q, g => { const o = put(g, new T.SphereGeometry(1.1, 20, 14), SOL); o.scale.set(4, .95, .95); })); add('pSl', q => plugAt(q, g => rodX(g, 1.9, -8, 8, SLV)));
+add('snip', q => { const g = new T.Group(); for (const s of [-1, 1]) { const a = new T.Group(); put(a, box(2, 3, 14, .4), TIN, 0, 0, 5); put(a, box(4, 5, 34, 1.6), M(0xe0202c, .5), s * 1.5, 0, 28); g.add(a); } g.scale.setScalar(.6); q.add(g); });
+/* the ESP32 beside it, still out of the board, with the first pin V5 marked. In the last part it goes up and the plug comes from below */
+const EX = -44, EZ = 54, VX = EX - 22.86, VZ = EZ - 12.7; add('espT', q => { const e = esp38(); e.position.set(EX, 0, EZ); q.add(e); const r = put(q, new T.TorusGeometry(2.3, .4, 10, 32), new T.MeshBasicMaterial({ color: 0xffc857 }), VX, -5, VZ); r.rotation.x = PI / 2; r.castShadow = false; });
+add('ghost', q => { const m = M(0xffc857, .4, 0, { transparent: true, opacity: .7 }); put(q, box(2.5, 14, 2.5, .15), m, VX, -7, VZ); put(q, cyl(.62, 5), m, VX, -16.5, VZ); });
 export const PARTS = ['holder', 'fuse', 'bms', 'switch', 'buck', 'charge'], WP = ['mid', 'hp', 'fb', 'hm', 'ps', 'cb', 'cg'], WB = ['Lsb', 'Lpg', 'Lip', 'Lim'];
 /* the glass fuse, its cap, and the batteries */
 add('glass', q => { const g = new T.Group(); g.position.set(-88, F + 7, 28); g.rotation.z = PI / 2; put(g, cyl(2.4, 14), M(0xdff3ff, .1, 0, { transparent: true, opacity: .45 })); for (const y of [-8, 8]) put(g, cyl(2.6, 4), TIN, 0, y, 0); put(g, cyl(.25, 13, 8), TIN); q.add(g); });
@@ -49,7 +63,7 @@ uc('Uip', 'red', 1, [[52.7, F + 2, -27.4], [44, F + 5, -28], [20, F + 4, -26], [
 uc('Uplug', 'red', 0, [[71.3, F + 2, -27.4], [80, F + 5, -26], [98, F + 3, -20], [106, F + 3, -8], [98, F + 2.5, -4]], { more: q => { put(q, box(14, 2.5, 2.5, .15), M(0x3b3b46, .5), 91, 13 - F - 2.5, 4); put(q, box(.4, 1, 1), GLD, 83.95, 13 - F - 2.5, 4); } });
 uc('Uv5', 'red', 0, [[71.3, F + 2, -27.4], [84, F + 4, -20], [84, F + 2, 14], [52, F + 2, 34], [0, F + 3, 38], [-34, F + 14, 34], [vx - 1, 21, 26], [vx, 23.5, -vz], [vx, 18, -vz]], { more: q => put(q, box(2.5, 14, 2.5, .15), M(0x77778c, .5), vx, 1.5, vz) });
 export const UW = ['Umid', 'Uhp', 'Uhm', 'Ufb', 'Ups', 'Usb', 'Upg', 'Uip', 'Uim'], UON = ['uset', ...on(UW)], UVIEW = [204, 200, -42, 8], UCAP = { cap: [80, 14, -13], good: [80, 14, -26] }, UPT = { pg: fu([48.5, F + 2.4, -82.4]), sb: fu([88.6, F + 5.4, -70]), plug: fu([83.7, F + 2.5, -4]) };
-export const UN = [['Batteries', -48, 13 - F - 22, 74], ['Switch', 74, 13 - F - 20, 84], ['5V module', 62, 13 - F - 8, 20]];
+export const UN = [['Batteries', -48, 13 - F - 22, 74], ['Switch', 74, 13 - F - 20, 84], ['5V module', 62, 13 - F, 19]];
 /* batteries drop in, then the arrow presses I. ULEAD = when the first measurement starts */
 export const ULEAD = 5.2, powerOn = t => { dropCells(P.ucells.children[0], t, .3); P.upress.visible = t > 2.3 && t < 3.9; P.upress.children[0].position.y = F + 16 + 22 * (1 - seg(t, 2.3, 3.1)) + 22 * seg(t, 3.3, 3.9); urock(t > 3.1); }, powerOff = () => urock(false);
 /* ---------- the 4 motors, one column at the right ---------- */
@@ -75,10 +89,12 @@ const lampsOn = [...LA.map(q => q[0]), 'bat'].flatMap(i => [...'ARBH'].map(k => 
 const PL = [0xffffff, 0xffffff, 0xff2a2a, 0xff2a2a, 0xffb400, 0xffb400, 0xff2a2a], PXX = i => -45 + i * 15; PL.forEach((c, i) => lamp('p' + i, PXX(i), LY, c));
 /* ---------- animations ---------- */
 const RT = 2.6, off = () => { P.iron2.visible = false; };
+/* the iron comes from above, touches p and goes away again: u from 0 to 1 */
+const hot = (p, u) => { const h = 24 * (1 - seg(u, 0, .28)) + 24 * seg(u, .78, 1), I = P.iron2.children[0]; P.iron2.visible = u > 0 && u < 1; if (!P.iron2.visible) return false; I.position.set(p[0] + h * .5, p[1] + .6 + h, p[2] + h * .3); aim(I, -.5, -1, -.3); return true; };
 /* one wire after the other: the iron touches its start, it grows, the iron touches its end */
 const link = (ids, { t0 = 0, cap = [-110, F, 70], also, also0, step = RT, title } = {}) => ({ play: { d: t0 + ids.length * step + .5, f: t => { let hit = false; also0?.(t); ids.forEach((id, i) => { const a = t0 + i * step, k = step / RT, g = P['w_' + id], [m, p, q] = g.children, s = R[id].board ? q : p, e = R[id].board ? p : q, N = m.geometry.index.count; g.visible = t > a; m.geometry.setDrawRange(0, Math.floor(N * seg(t, a + .4 * k, a + 1.5 * k) / 60) * 60); s.visible = t > a + .4 * k; e.visible = t > a + 1.9 * k; for (const [o, b, no] of [[s, a], [e, a + 1.6 * k, R[id].board]]) if (!no && t > b && t < b + .9 * k) hit = hot(o.position.toArray(), (t - b) / (.9 * k)) || hit; }); if (!hit) off(); also?.(t); } },
   say: t => { if (t < t0) return title ? [[title, ...cap]] : []; const i = Math.min(ids.length - 1, Math.floor((t - t0) / step)), s = R[ids[i]]; return t >= t0 + ids.length * step + .3 ? [] : [[`${ids.length > 1 ? `${i + 1} of ${ids.length}: ` : ''}${s.from} to ${s.to}`, ...cap]]; } });
-const NM = (k, x, z, y = 16) => [k, x, y, z], NH = NM('Battery holder', -150, -36, F + 8), NF = NM('Fuse, 5A', -92, 54, F), NB = NM('Blue board', -72, 11, F), NS = NM('Switch', -46, 72, 0), NC = NM('Charging board', -76, -40, F), N5 = NM('5V module', 26, 72, 0);
+const NM = (k, x, z, y = 16) => [k, x, y, z], NH = NM('Battery holder', -150, -36, F + 8), NF = NM('Fuse, 5A', -92, 54, F), NB = NM('Blue board', -72, 11, F), NS = NM('Switch', -46, 72, 0), NC = NM('Charging board', -76, -40, F), N5 = NM('5V module', 26, 79, F);
 /* two close-ups, side by side */
 const two = (a, b) => () => [{ p: a[0], w: a[1], q: a[2], c: a[3] }, { p: b[0], w: b[1], q: b[2] }];
 /* the power as a light that runs through the wires */
@@ -101,6 +117,7 @@ const V38 = '3.0 to 4.2 V', V76 = '6.4 to 8.4 V', VOLTS = [[pads.mid, 'blue boar
 const PWALL = [...PARTS.filter(k => k != 'buck'), ...on(WP)], VL = 3.4, kk = (t, l) => Math.floor((t - l) / DM);
 const FIXB = a => `<b>Batteries out</b>, then test this wire again. ${a} Is the wire good? Then a battery does not touch its contacts: push it down and turn it a little.<a class="fx" href="battery/#check-alone-1">Show me: test one battery alone</a>`;
 const vq = (good, fix) => [[good, 'g', 'ok'], ['A minus in front', 'r', 'bad', 'First check your tips: red on the first name, black on the second. Are they right? Then a battery is the wrong way around. Take <b>both batteries out</b> now. The flat end goes to the spring.'], ['Something else', 'r', 'bad', fix]];
+rocker(false); urock(false);
 /* what car38.js needs: the new steps by name, their tests, and all wires for the show and hide buttons */
 export const wireIds = Object.keys(R).map(i => 'w_' + i);
 export function power({ b10, grow }) {
@@ -114,7 +131,14 @@ export function power({ b10, grow }) {
   const ohm = { before: t => rocker(kk(t, LEAD) == 3) }, volt = { to: VOLT, from: OHM, lead: VL, before: t => { dropCells(P.cells.children[0], t, .8); rocker(kk(t, VL) == 4); } };
   S.testOhm = { ...list([OHMS[0], OHMS[1], OHMS[3], OHMS[7]], PWALL, { before: t => rocker(kk(t, LEAD) == 2) }), hide: 0 }; S.testVolt = { ...list([VOLTS[0], VOLTS[2], VOLTS[3]], [...PWALL, 'cells'], { ...volt, before: t => { dropCells(P.cells.children[0], t, .8); rocker(false); } }), hide: 0 };
   S.cables = { on: [...b10, ...PARTS, ...on([...WP, ...WB]), 'iron'], far: 1, view: [262, 196, -14, -74], lab: [NH, NF, NB, NC, NM('Switch', -46, 74, 0), N5], zoom: () => [{ p: [-21.6, 0, 17], w: 30, q: 'Red in row D, black in row B', marks: [['D3', -1, X(3), 0, Z(4)], ['B3', -1, X(3), 0, Z(2)], ['D5', 1, X(5), 0, Z(4)], ['B5', 1, X(5), 0, Z(2)]] }], ...grow(CABLES.power.map(c => ({ ...c, id: 'L' + c.id })), 2.8, [-60, F, 92]) };
-  S.plug = { on: [...b10, 'buck', ...on(['Lip', 'Lim', 'Lfree']), 'iron2'], far: 1, view: [130, 164, 34, 0], lab: [N5, ['The plug', -11, F, 86]], zoom: () => [{ p: [27, F + 2, 60], w: 46, q: 'Red cable on OUT+', marks: [['OUT+', .5, ...OP], ['IN+', -.5, ...PAD('buck', BK, 'ip')]] }], ...link(['Lfree'], { step: 3.6, cap: [-30, F, 50] }) }; S.plug.play.f = (f => t => { f(t); P.w_Lfree.children.slice(3).forEach(o => { o.visible = t > 2; }); })(S.plug.play.f);
+  const PT = [[3, '1. Cut a jumper wire. Keep the half with the hole'], [5.4, '2. Take off 5 mm of plastic at both ends'], [7.6, '3. Push heat shrink on the red cable first'], [9.8, '4. Twist the 2 metal ends together'], [12, '5. Solder them'], [14.4, '6. Heat shrink over the joint, then warm it'], [99, '7. Later, in step 33: from below, on pin V5']];
+  S.cables.play.f = (f => t => { rocker(false); f(t); })(S.cables.play.f); /* off while you solder */
+  S.plug = { on: [...b10, 'buck', ...on(['Lip', 'Lim', 'PA']), 'pIns', 'pJ', 'pOff', 'pTw', 'pSol', 'pSl', 'snip', 'espT', 'ghost', 'iron2'], far: 1, view: [176, 186, 40, -22], lab: [['5V module', 24, F, 78], ['OUT+', 53, F + 2, 62], ['OUT- stays empty', 60, F + 2, 50], ['ESP32, still out of the board', EX, F, 76]], say: t => [[PT.find(q => t < q[0])[1], -12, F, 108]],
+    zoom: t => t < 3 ? [{ p: [-24, JY, JZ], w: 76, q: 'Socket with a hole: keep. Pin: not needed' }] : t < 5.4 ? [{ p: [-4, JY, JZ], w: 52, q: '5 mm of bare metal on both' }] : t < 7.6 ? [{ p: [20, JY, JZ], w: 46, q: 'Heat shrink goes on first' }] : t < 12 ? [{ p: [JX, JY, JZ], w: 32, q: t < 9.8 ? 'Twist them' : 'Solder them' }] : t < 14.4 ? [{ p: [14, JY, JZ], w: 42, q: 'No bare metal may be visible' }] : [{ p: [VX + 7, 9, VZ + 2], w: 46, q: 'First pin at the USB end', dir: [-.9, .3, -.8], marks: [['V5', -.4, VX, 17, VZ]] }],
+    play: { d: 18.5, f: t => { const G0 = k => P[k].children[0], j = JX - 30 * (1 - seg(t, 7.8, 9.2)); G0('pJ').position.x = j; const n = P.snip.children[0], o = .24 * (1 - seg(t, 1.5, 1.7)); P.snip.visible = t > .4 && t < 2.3; n.position.set(JX - 27, JY, JZ + 3 + 34 * (1 - seg(t, .5, 1.3)) + 34 * seg(t, 1.8, 2.3)); n.children[0].rotation.y = -o; n.children[1].rotation.y = o;
+      P.pOff.visible = t < 3; G0('pOff').position.set(JX - 30 + 10 * seg(t, 1.7, 2.8), JY, JZ + 12 * seg(t, 1.7, 2.8)); const s = seg(t, 3.4, 4.8), [ia, ij] = P.pIns.children; P.pIns.visible = t < 4.8; ia.position.x = JX - 9 * s; ij.position.x = JX - 30 + 9 * s;
+      P.pSl.visible = t > 5.5; const sl = G0('pSl'); sl.position.x = t < 12 ? -2 + 28 * seg(t, 5.7, 7.2) : 26 - 17 * seg(t, 12.1, 13.2); const w = 1 - .24 * seg(t, 13.4, 14.2); sl.scale.set(1, w, w); P.pTw.visible = t > 9.1; P.pSol.visible = t > 11; if (!(t > 9.9 && t < 11.8 && hot([JX, JY + .8, JZ], (t - 9.9) / 1.9))) off();
+      const up = seg(t, 14.5, 15.7); Y(P.espT, 21 * up); P.ghost.visible = t > 15.5; Y(P.ghost, 21 - 24 * (1 - seg(t, 15.7, 17.2))); } } };
   S.motor = { on: ['mbig', 'mbcap', 'mbred', 'mbblk', 'mbdot', 'mbglue', 'iron2'], far: 1, view: [104, 80, 2], lab: [], say: t => { const [a, c] = BT2, L = [['Tab 1, left', a[0] - 13, a[1], a[2] - 1], ['Tab 2, right', c[0] + 13, c[1], c[2] - 1]], q = t < 1.4 ? 'Logo side up, black end to you' : t < 3 ? '1. Capacitor 104 on the clear strap' : t < 4.6 ? '2. Red wire in tab 1' : t < 6.2 ? '3. Black wire in tab 2' : t < 9.6 ? '4. Solder both tabs, 2 seconds each' : '5. Hot glue on both tabs'; return [...L, [q, 0, F, 32]]; },
     play: { d: 11, f: t => { P.mbcap.visible = t > 1.4; Y(P.mbcap, 26 * (1 - seg(t, 1.5, 2.6))); [['mbred', 3], ['mbblk', 4.6]].forEach(([k, a]) => { const [m, e] = P[k].children, n = m.geometry.index.count; P[k].visible = t > a; m.geometry.setDrawRange(0, Math.floor(n * seg(t, a, a + 1.2) / 72) * 72); e.visible = t > a + .1; }); let h = false; BT2.forEach((p, i) => { const a = 6.3 + i * 1.6; P.mbdot.children[i].visible = t > a + .8; if (t > a && t < a + 1.5) h = hot(p, (t - a) / 1.5); }); if (!h) off(); P.mbglue.visible = t > 9.7; } } };
   S.motors = { on: [...b10, 'motU', ...motorCables.map(q => 'w_' + q.id), 'iron'], flip: 1, far: 1, view: [184, 142, 0, 52], lab: MOTORSU, ...grow(motorCables, 2, [6, -4, 40]) };
