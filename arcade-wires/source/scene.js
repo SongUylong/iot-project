@@ -20,6 +20,7 @@ place('usb', 'usb', -88, 0, 66); place('sw', 'sw', -40, 5.3, 46, [PI / 2, 0, 0])
 if (PART == 3) place('screen', 'screen', 104, 9, -4);
 if (PART == 4) { place('mic', 'mic', -66, 15, -44, [1.05, 0, 0]); place('amp', 'amp', -72, 20, 8, [1.05, PI / 2, 0]); place('speaker', 'speaker', -136, 0, 12); }
 if (PART == 5) { place('red', 'red', 76, 5, 56, [PI, 0, 0]); place('blue', 'blue', 106, 5, 56, [PI, 0, 0]); place('knob', 'knob', 100, 6, -2, [0, PI, 0]); place('led', 'ledb', -104, 3.6, -8); }
+if (PART == 7) { place('screen', 'screen', 104, 9, -4); place('mic', 'mic', -66, 15, -44, [1.05, 0, 0]); place('amp', 'amp', -72, 20, 8, [1.05, PI / 2, 0]); place('speaker', 'speaker', -136, 0, 12); place('red', 'red', 76, 5, 56, [PI, 0, 0]); place('blue', 'blue', 106, 5, 56, [PI, 0, 0]); place('knob', 'knob', -12, 6, -84, [0, -PI / 2, 0]); place('led', 'ledb', 62, 3.6, -84); }
 /* the ESP32-S3 with its small red power light */
 add('esp', q => { const e = s3(), l = put(e, new T.SphereGeometry(.9, 14, 10), new T.MeshBasicMaterial({ color: 0xff4040 }), -24.5, 1.2, 9.2), h = put(e, new T.SphereGeometry(2.6, 16, 12), new T.MeshBasicMaterial({ color: 0xff3030, transparent: true, opacity: .35, depthWrite: false }), -24.5, 1.2, 9.2); l.name = h.name = 'pled'; q.add(e); });
 export const SEAT = [0, 12.6, hz(8)];
@@ -72,16 +73,17 @@ const BENDS = [4, 3, 13, 14]; add('bends', q => BENDS.forEach(c => { const g = n
 /* 470 ohm: yellow, violet, brown, gold */
 export const RINGS = [0xf5cc1d, 0x7b3fc4, 0x6b3a16, 0xc9a23a];
 /* the resistor stands between the DIN pad and its wire */
-const RL = 13.5; if (PART == 5) add('res', q => { const p = PINS['led:DIN'].p, g = new T.Group(); g.position.copy(p); const c = M(0xd8c294, .55), r = (rad, h, m, x) => { put(g, cyl(rad, h, 20), m, x, .5, 0).rotation.z = PI / 2; }; r(.32, RL + .6, TIN, RL / 2); r(1.05, 4.4, c, RL / 2); for (const s of [-1, 1]) r(1.3, 1.5, c, RL / 2 + s * 2.4); [1.9, .8, -.4, -2.4].map((x, i) => [RINGS[i], x]).forEach(([k, x]) => r(1.33, .55, M(k, .5), RL / 2 - x)); ball(g, .9); q.add(g); });
+const RL = 13.5; if (PART == 5 || PART == 7) add('res', q => { const p = PINS['led:DIN'].p, g = new T.Group(); g.position.copy(p); const c = M(0xd8c294, .55), r = (rad, h, m, x) => { put(g, cyl(rad, h, 20), m, x, .5, 0).rotation.z = PI / 2; }; r(.32, RL + .6, TIN, RL / 2); r(1.05, 4.4, c, RL / 2); for (const s of [-1, 1]) r(1.3, 1.5, c, RL / 2 + s * 2.4); [1.9, .8, -.4, -2.4].map((x, i) => [RINGS[i], x]).forEach(([k, x]) => r(1.33, .55, M(k, .5), RL / 2 - x)); ball(g, .9); q.add(g); });
 /* where a wire ends on the board */
 export const onBoard = to => { const [c, r] = AT(holeOf(to)); return V3([hx(c), r == R.power - 1 ? .5 : 5.5, hz(r)]); };
-const mine = WIRES.filter(w => w[0] == PART && w[5] != 'thick');
+const here = w => (PART == 7 ? w[0] > 2 : w[0] == PART) && w[5] != 'thick', mine = WIRES.filter(here);
 mine.forEach(([, d, p, to, c, how], i) => { const id = idOf(d, p), a = PINS[d + ':' + p], rs = d == 'led' && p == 'DIN', A = a.p.clone(), own = how == 'own'; if (rs) A.x += RL;
   const B = own ? PINS[to].p : onBoard(to), db = own ? PINS[to].d : UPV, s = how ? 1 : 12.5, a1 = A.clone().addScaledVector(a.d, s), b1 = B.clone().addScaledVector(db, own ? .6 : 12.5), D = a1.distanceTo(b1), run = Math.min(26, 6 + D * .14), top = Math.max(a1.y, b1.y) + Math.min(30, 5 + D * .12) + (i % 6) * 1.7;
   const p1 = a1.clone().addScaledVector(a.d, run * (how == 'half' ? .5 : 1)), p2 = b1.clone().addScaledVector(db, own ? 9 : run * .8), mid = p1.clone().lerp(p2, .5); mid.y = own ? FL + 2 + i % 2 : Math.max(top, 9); mid.z += own ? 12 : ((i % 5) - 2) * 1.6; p1.y = Math.max(p1.y, FL + 2); p2.y = Math.max(p2.y, FL + 2);
   addWire(id, curve([a1, a1.clone().addScaledVector(a.d, 2.5), p1, mid, p2, b1.clone().addScaledVector(db, 2.5), b1]), own ? .8 : .72, C[c], A, B, a.d, db, own ? '' : how ? 'ball' : 'plug', own ? '' : 'plug'); });
 /* wires from the parts before this one: only their plugs, so you see which pins are taken */
-add('stubs', q => { for (const [n, , , to, c, how] of WIRES) if (n > 2 && n < PART && how != 'own') { const g = new T.Group(), p = onBoard(to), back = p.z < 0 ? -1 : 1; g.position.copy(p); housing(g, UPV); tubeOf(g, curve([[0, 12.4, 0], [0, 16, 0], [0, 19, back * 3], [0, 20, back * 8]]), .72, M(C[c], .45), 16); q.add(g); } });
+const stub = (name, ok) => add(name, q => { for (const [n, d, , to, c, how] of WIRES) if (n > 2 && how != 'own' && ok(n, d)) { const g = new T.Group(), p = onBoard(to), back = p.z < 0 ? -1 : 1; g.position.copy(p); housing(g, UPV); tubeOf(g, curve([[0, 12.4, 0], [0, 16, 0], [0, 19, back * 3], [0, 20, back * 8]]), .72, M(C[c], .45), 16); q.add(g); } });
+stub('stubs', n => n < PART && PART < 7); if (PART == 7) for (const k of ['screen', 'mic', 'amp', 'red', 'blue', 'knob', 'led']) stub('stub_' + k, (n, d) => d == k);
 /* how much of a wire is drawn, 0 to 1 */
 export const grow = (id, u) => { const g = P[id].children[0].geometry, n = g.index.count; g.setDrawRange(0, Math.floor(n / 60 * u) * 60); };
 const DEFV = id => { const [w, a, b] = P[id].children, j = JW[id]; w.visible = a.visible = b.visible = true; a.position.copy(j.A); b.position.copy(j.B); grow(id, 1); };
@@ -93,12 +95,12 @@ export const capTurn = a => { const i = P.caps.children[0]; i.rotation.z = a; i.
 /* the start of a wire is pulled off its joint, u = 0 to 1 */
 export const loose1 = (id, u) => { const [w, a] = P[id].children, n = w.geometry.index.count, s = Math.floor(n / 60 * .07 * u) * 60; w.geometry.setDrawRange(s, n - s); a.visible = u < .02; };
 /* everything back to its normal place; every scene starts from here */
-export const calm = () => { for (const id in JW) DEFV(id); capTurn(0); P.esp.children[0].position.set(...SEAT); P.esp.children[0].rotation.set(0, 0, 0); glow(false); rock(false); st.sw = st.cable = st.mac = null; P.bends.children.forEach(o => { o.visible = true; o.children[1].visible = true; }); for (const k of ['red', 'blue']) if (P[k]) P[k].position.y = 0; };
+export const calm = () => { for (const id in JW) DEFV(id); capTurn(0); P.esp.children[0].position.set(...SEAT); P.esp.children[0].rotation.set(0, 0, 0); glow(false); rock(false); st.sw = st.cable = st.mac = null; P.bends.children.forEach(o => { o.visible = true; o.children[1].visible = true; }); for (const k of ['red', 'blue', 'knob']) if (P[k]) P[k].position.y = 0; };
 /* ---------- the multimeter ---------- */
 export const SPOT = {}; /* named places that are not a hole */
 export const spot = n => { if (SPOT[n]) return SPOT[n]; const [c, r] = AT(n); return [hx(c), 8.7, hz(r)]; };
 /* q = { a, b: places, r: reading, good: range, n: caption, g: glowing wires, d: dial } */
-const tipName = (c, n) => n.length > 7 ? n : `${c} tip: ${n}`;
+const tipName = (c, n) => n.length > 7 || n.startsWith('ESP ') ? n : `${c} tip: ${n}`;
 export const tips = (L, o = {}) => { const c = check(L.map(q => [spot(q.a), spot(q.b), q.r, true, q.w || [], q.n || `${q.a} and ${q.b}`, q.good, !!q.free, q.d]), { plain: 1, spot: [92, FL, -14], scale: .62, size: 1, halo: .6, cap: [2, 20, -46], good: [2, 20, -34], rest: [[60, FL + 3, 34], [60, FL + 3, 44]], ...o }), lead = o.lead ?? LEAD;
   return { ...c, zoom: t => { const k = Math.max(0, Math.min(L.length - 1, Math.floor((t - lead) / DM))), q = L[k]; return q.free ? [] : [{ p: spot(q.a), w: o.zw || 17, q: tipName('Red', q.a), c: 'rd' }, { p: spot(q.b), w: o.zw || 17, q: tipName('Black', q.b) }]; } }; };
 export { OHM, VOLT, LEAD, DM };
@@ -106,7 +108,7 @@ export { OHM, VOLT, LEAD, DM };
 export const pinName = (d, p) => ({ 'usb:red': 'Red wire', 'usb:black': 'Black wire', 'sw:in': 'Tab 1', 'sw:out': 'Tab 2', 'red:A': 'Leg 1', 'red:B': 'Leg 2', 'blue:A': 'Leg 1', 'blue:B': 'Leg 2', 'caps:+': 'Long legs', 'caps:-': 'Stripe legs' })[d + ':' + p] || p;
 const DN = { screen: 'screen', mic: 'microphone', amp: 'amplifier', speaker: 'speaker', knob: 'knob', red: 'red button', blue: 'blue button', led: 'light bar' };
 /* scenes with several jumper wires, one after the other */
-export const wiresOf = (...k) => WIRES.filter(w => w[0] == PART && w[5] != 'thick' && k.some(x => x == w[1] || x == w[1] + ':' + w[2]));
+export const wiresOf = (...k) => WIRES.filter(w => here(w) && k.some(x => x == w[1] || x == w[1] + ':' + w[2]));
 const closeup = w => { const id = idOf(w[1], w[2]), j = JW[id], own = w[5] == 'own'; return [{ p: j.A.toArray(), w: 24, q: `${pinName(w[1], w[2])}, ${DN[w[1]]}` }, { p: j.B.toArray(), w: 24, q: own ? w[3].slice(-1) + ' screw' : `${holeOf(w[3])}, board` }]; };
 export const plugging = (W, on, o = {}) => { const ids = W.map(w => idOf(w[1], w[2])), cap = o.cap || [2, 26, -46], k = t => Math.min(W.length - 1, Math.floor(t / JT)); return { on: [...on, ...ids], far: 1, lab: [], view: o.view, zoom: t => t > W.length * JT ? [] : closeup(W[k(t)]), say: t => { const w = W[k(t)]; return [[t > W.length * JT ? `${W.length} wires done` : `${k(t) + 1} of ${W.length}: ${CN[w[4]]} wire, ${pinName(w[1], w[2])} to ${holeOf(w[3])}`, ...cap]]; }, play: { d: W.length * JT + .7, f: t => ids.forEach((id, i) => plugIn(id, t - i * JT)) } }; };
 /* look at every wire: only this wire, with a ring at both ends */
