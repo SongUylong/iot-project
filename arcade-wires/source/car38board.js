@@ -2,7 +2,7 @@
 import { T, PI, M, BLK, TIN, GLD, CHIP, SOL, box, cyl, put, tex, say, pcb, smd, pad } from './kit.js';
 import { joint, strip } from './board.js';
 import { P, add, COPPER, GOLD } from './greenboard.js';
-import { H, AT, X, Z, rr, COLS, ROWS, BACK, FRONT, E0, EB, EF, HOLES, DL, DR, DC, DN, ROW, CAP, SENSE, ALL, CABLES, CABLE, LEGS, DLEGS, path } from './car38plan.js';
+import { H, AT, X, Z, rr, COLS, ROWS, BACK, FRONT, E0, EB, EF, HOLES, DL, DR, DC, DN, ROW, CAP, SENSE, ALL, LEGS, DLEGS, path } from './car38plan.js';
 export * from './car38plan.js';
 export const W = 70, D = 50, LTR = n => String.fromCharCode(64 + n), under = h => { const [c, n] = AT(h); return [X(c), -2.9, Z(n)]; }, on = h => { const [c, n] = AT(h); return [X(c), .4, Z(n)]; };
 export const COLOR = { red: 0xe23b4e, black: 0x4a4660, orange: 0xf0893a, white: 0xeeeef2, yellow: 0xf2c94c, green: 0x3fbf62, blue: 0x35a7e8, purple: 0x9a7bea };
@@ -41,16 +41,8 @@ for (const w of ALL) add('w_' + w.id, q => { const p = path(w), a = under(w.a), 
   if (w.bare) { const y = -2.35; tube(q, p.map(([c, n]) => [X(c), y, Z(n)]), TINT[w.net], .5, true); ball(q, [a[0], y, a[2]], 1.1); ball(q, [b[0], y, b[2]], 1.1); for (const h of w.dots) if (h != w.a && h != w.b) { const d = under(h); ball(q, [d[0], y, d[2]], 1.1); } return; }
   if (w.top) { const y = 1.15, e = under(w.bend || w.b); tube(q, [[a[0], -2.4, a[2]], [a[0], .2, a[2]], ...p.slice(1, -1).map(([c, n]) => [X(c), y, Z(n)]), ...(p.length < 3 ? [[a[0], y, a[2] + (b[2] - a[2]) * .12], [a[0], y, b[2] - (b[2] - a[2]) * .12]] : []), [b[0], .2, b[2]], [b[0], -2.4, b[2]], ...(w.bend ? [[e[0], -2.7, e[2]]] : [])], M(COLOR[w.col], .45), .95); ball(q, [a[0], -2.6, a[2]], 1.25); ball(q, [e[0], -2.7, e[2]], 1.25); return; }
   const y = w.net == '3V3' ? -3.5 : -3.6, m = p.length < 3 ? [[a[0] + (b[0] - a[0]) * .15, y, a[2] + (b[2] - a[2]) * .15], [b[0] - (b[0] - a[0]) * .15, y, b[2] - (b[2] - a[2]) * .15]] : p.slice(1, -1).map(([c, n]) => [X(c), y, Z(n)]); tube(q, [a, ...m, b], M(COLOR[w.col], .45), .62); ball(q, a, 1); ball(q, b, 1); });
-/* ---------- cables from the other parts ---------- */
-export const END = {}; const BX = Object.fromEntries(CABLES.lights.map((c, i) => [c.id, -30 + i * 9]));
-CABLE.forEach(c => add('w_' + c.id, q => { const [lx, , lz] = under(c.to), light = CABLES.lights.includes(c), r = c.thick ? .95 : .62; let pts;
-  if (c.dir == 'r') { const i = CABLES.motors.indexOf(c), n = AT(c.to)[1], out = [W / 2 + 22, -3, (n > 9 ? -1 : 1) * 3 + Z(n) * 1.2]; END[c.id] = out; pts = [out, [W / 2 + 6, -3.4, Z(n) * 1.04], [W / 2 - 1.7, -2.9, (n > 9 ? Z(n) + .35 : Z(n) - .25)], [lx, -2.8, lz]]; tube(q, pts, M(COLOR[c.col], .45), r); ball(q, [W / 2 - 1.9, -2.5, pts[2][2]], 1.5); ball(q, [lx, -2.7, lz], 1.15); q.children[1].scale.set(1.15, .7, .8); return; }
-  const [x, , z] = on(c.h), out = c.dir == 'b' ? [[x, 6, z - 1], [x + (BX[c.id] - x) * .3, 8, z - 7], [BX[c.id], 3, -D / 2 - 17]] : [[x, c.net == 'BAT' ? 8 : 5, z + 1.4], [x, c.net == 'BAT' ? 7 : 3.4, D / 2 + 3], [x + (AT(c.h)[0] == 3 ? -3 : 3) + (c.net == 'BAT' ? -1.2 : 1.2), 2, D / 2 + 17]]; END[c.id] = out.at(-1);
-  tube(q, [...[...out].reverse(), [x, 2.6, z], [x, .3, z], [x, -2.4, z], ...(c.h == c.to ? [] : [[lx, -2.8, lz]])], M(COLOR[c.col], .45), r); ball(q, [lx, -2.65, lz], c.thick ? 1.25 : 1); ball(q, END[c.id], .3); }));
-/* the 5V plug: one black socket of a jumper wire, pushed from below on the 5V pin outside the board */
-export const PLUG = [X(E0), 8.6, Z(EB)]; add('w_plug', q => { const [x, y, z] = PLUG; tube(q, [[x - 13, -4, D / 2 + 12], [x - 9, -6, 8], [x - 4, -8.6, z + 6], [x, -8.4, z], [x, -5, z]], M(COLOR.red, .45), .62); ball(q, [x, y - 13, z], .3); ball(q, [x, y - 13, z], .3); put(q, box(2.5, 14, 2.5, .15), BLK, x, y - 7.1, z); }); END.plug = [PLUG[0] - 13, -4, D / 2 + 12];
-/* the same plug, loose on the table, for measuring it before it goes on the ESP32 (seen with the board turned over) */
-export const LOOSE = [8, -4, 36]; add('plugLoose', q => { const [x, y, z] = LOOSE, DK = M(0x3b3b46, .5); put(q, box(14, 2.5, 2.5, .15), DK, x + 7, y, z); put(q, box(.4, 1, 1), GLD, x - .05, y, z); tube(q, [[x + 14, y, z], [x + 18, y, z], [x + 26, y + 1, z + 5], [x + 40, y + 2, z + 8]], M(COLOR.red, .45), .62); });
+/* the 5V plug sits on the ESP32 pin V5, outside the board: the top end of that pin. The cables are in car38power.js */
+export const PLUG = [X(E0), 8.6, Z(EB)];
 add('drvSolo', q => { const d = drv(); d.position.set(0, 12.5, 0); q.add(d); });
 /* rings that show the holes while a part goes in */
 add('tEsp', q => { for (const n of [EB, EF]) { const s = new T.Group(); for (let i = 1; i <= HOLES; i++) ring(s, i, n); q.add(s); } }); add('tDrv', q => { for (const n of DN) { const s = new T.Group(); for (const c of DC) for (let i = 0; i < 8; i++) ring(s, c, n - i); q.add(s); } }); add('tCap', q => { for (const h of CAP) ring(q, ...AT(h)); });
