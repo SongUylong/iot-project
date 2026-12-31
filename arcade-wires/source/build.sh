@@ -70,23 +70,15 @@ mkdir -p "$Z/case"; sed 's/^const PRINT=/window.PRINT=/;s/,PVOL=/;window.PVOL=/'
 bun build arcade6.js --minify --target=browser --format=iife --outfile="$Z/case/arcade6.js" >/dev/null
 sed 's|data-part="A0"|data-part="A6"|;s|<script src="../SCRIPT">|<script src="pieces.js"></script><script src="arcade6.js">|' arcade-part.html > "$Z/case/index.html"
 echo "done: arcade-build"
-# Car from zero, part 1: the solder board
-Z=../../site/dist/racer-build
-mkdir -p "$Z"
-bun build car1.js --minify --target=browser --format=iife --outfile="$Z/car1.js" >/dev/null
-cp car1.html "$Z/index.html"
-cp checker.js "$Z/checker.js"
-echo "done: racer-build"
-# Car, parts 2 to 4: power, motors, lights
-bun checkwires.mjs
-bun build car2.js --minify --target=browser --format=iife --outfile="$Z/car2.js" >/dev/null
-for p in 2:power 3:motors 4:lights; do mkdir -p "$Z/${p#*:}"; cp "car-part${p%%:*}.html" "$Z/${p#*:}/index.html"; done
-echo "done: racer-build parts 2 to 4"
 # Car, the new board for the 38-pin ESP32 on the black 5 x 7 cm board. The 2 photos in img/ are Eric's, made by hand
 Z=../../site/dist/racer-38
 mkdir -p "$Z/img"
 bun checkcar38.mjs
 bun build car38.js --minify --target=browser --format=iife --outfile="$Z/car38.js" >/dev/null
 cp car38.html "$Z/index.html"
+# the battery, the 5V module and charging are the same as on the first board
+bun checkwires.mjs
+bun build car2.js --minify --target=browser --format=iife --outfile="$Z/car2.js" >/dev/null
+for p in battery charge; do mkdir -p "$Z/$p"; cp "car-$p.html" "$Z/$p/index.html"; done
 cp checker.js "$Z/checker.js"
 echo "done: racer-38"

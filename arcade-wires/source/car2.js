@@ -4,6 +4,7 @@ import { hx, hz } from './board.js';
 import { makeGuide, seg } from './guide.js';
 import { G, P, add, COPPER, Y, ch, touch, meter, read, aim, DOWN, C0, SB, SF } from './carboard.js';
 import { WIRES, U, CHECKS, MOTOR, MGAP, LGAP, YGAP } from './carwires.js';
+import { CABLES } from './car38plan.js';
 import { lamp, JOINT, RES, SHORT } from './lamp.js';
 import { makeShow } from './show.js';
 import { under as sceneU, board, CON, NOT, OUT, T1, T2, T3, T4 } from './checks.js';
@@ -444,6 +445,9 @@ let BL1 = 0, BL2 = 0, YT = 0, WM = 0, BO = 0; { const blink = (t, a, b) => t > a
   part4.push({ hide: 1, h: '', t: '', on: [...base, ...PW, ...w6, 'cells', 'dmm'], far: 1, view: NW, lab: [], ...check([[pd('bms', BM, 'bp'), pd('bms', BM, 'bm'), '8.35', true, [], 'B+ and B-', '8.2 to 8.4 V'], [pd('bms', BM, 'mid'), pd('bms', BM, 'bm'), '4.17', true, [], 'BM and B-', '4.1 to 4.2 V']], { plain: 1, to: VOLT, cap: [-112, 24, -76], before: () => { rock(false); cells(); } }) }); }
 const N = document.body.dataset.part, STEPS = { 2: part2, 3: part3, 4: part4 }[N];
 P.usb.scale.setScalar(.95);
+/* Part 2 stays in the guide of the new board (38-pin ESP32): the same 4 cables, but other holes. The names come from the plan of the new board, so they cannot differ */
+const MOVE = Object.fromEntries(CABLES.power.map(c => [c.old, c.h])), OLDH = new RegExp('\\b(' + Object.keys(MOVE).join('|') + ')\\b', 'g'), hole2 = s => typeof s == 'string' ? s.replace(OLDH, h => MOVE[h]) : s;
+if (N == 2) for (const s of STEPS) { if (OLDH.test(s.t)) { OLDH.lastIndex = 0; s.t = hole2(s.t) + '<div class="box no"><b>New black board</b>These hole names are for your <b>new</b> board. The green board in the picture is the old one, so do not count its holes.</div>'; } OLDH.lastIndex = 0; if (s.lab) s.lab = s.lab.map(l => l.map(hole2)); if (s.say) { const y = s.say; s.say = (...a) => (y(...a) || []).map(l => l.map(hole2)); } }
 const g = makeGuide({ G, P, loose: {}, tags: [], STEPS, area: 210, matSize: [460, 260], onPlay: (u, on) => dispatchEvent(new CustomEvent('guide', { detail: [u, on] })) });
 /* the switch says ON or OFF in every picture where it matters */
 for (const S of [...part2, ...part3, ...part4]) if (S.play && S.on.includes('switch')) { const f = S.play.f, y = S.say; let now = null; S.play.f = t => { sw = null; P.esp.position.set(0, 0, 0); P.cells.position.y = 0; if (S.on.includes('cells')) cells(); f(t); now = sw; if (now == null) P.switch.children[0].children.find(o => o.name == 'lit').visible = false; }; S.say = t => [...(y?.(t) || []), ...(now == null ? [] : [[now ? 'Switch ON' : 'Switch OFF', -46, FL + 2, 78, now ? 'swn' : 'swf']])]; }
