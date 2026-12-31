@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#120c27"><title>Arcade: test 6, the knob</title><link rel="stylesheet" href="../../assets/site.css"><style>
+header{display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;padding:12px 20px;border-bottom:3px solid var(--line)}header h1{font-size:28px;margin-right:auto}header a{font-weight:700;padding:10px 0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;max-width:1360px;margin:auto;padding:22px 24px 40px;align-items:start}
+#sc{width:100%;display:block;border:3px solid var(--line);background:#0d0821}
+#n{color:var(--gold);font-weight:700}h2{font:700 28px/1.25 Cove;margin:4px 0 10px}#t{font-size:17px;line-height:1.55}#g{border-left:5px solid var(--green);padding:8px 14px;margin-top:16px;color:var(--green);font-weight:700}
+.r{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}.r button,.a button{border:2px solid var(--line);min-height:50px;padding:10px 18px;font-weight:700}.r .go{background:var(--gold);border-color:var(--gold);color:#1a1230;flex:1}
+.dots{display:flex;gap:6px;margin-top:18px}.dots button{flex:1;height:26px;padding:10px 0;background:none;border:0}.dots button:before{content:"";display:block;height:6px;background:var(--soft)}.dots .d:before{background:var(--green)}.dots [aria-current]:before{background:var(--gold)}
+#a h3{color:var(--gold);margin:26px 0 8px}.a{display:grid;gap:8px}.a button{text-align:left}.a button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}#f{margin-top:12px;border:2px solid var(--gold);padding:12px 14px;line-height:1.5}#f:empty{display:none}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr);padding:12px;gap:16px}header{padding:10px 12px}header h1{font-size:24px;width:100%}h2{font-size:23px}#t{font-size:16px}}
+</style></head><body><header><h1>Test 6: the knob and your Mac</h1><a href="../">Microphone and voice</a></header>
+<main><canvas id="sc" width="920" height="600" role="img" aria-label="The robot screen, the knob and your Mac"></canvas>
+<section><p id="n"></p><h2 id="h"></h2><p id="t" aria-live="polite"></p><p id="g"></p><div class="r"><button id="b">Back</button><button id="p">Play all</button><button id="x" class="go">Next</button></div><div class="dots" id="d"></div>
+<div id="a"><h3>What happened on yours?</h3><div class="a" id="q"></div><p id="f" aria-live="polite"></p></div></section></main>
+<script>
+/* title, what to do, what is good, what moves */
+const L=[
+['Play a song on your Mac','Use any app. You need sound, so you can hear the knob work.','You hear music.','song'],
+['Tap Menu on the robot','It is at the bottom left of the clock page.','The Menu page opens.','menu'],
+['Tap Mac','The third box, with the red microphone.','The page Mac opens, with a green dot and "Connected".','mac'],
+['Turn the knob to the left','Turn it slowly, about 5 clicks. Start with left: your Mac was at 100 when I looked, so right cannot make it louder.','The yellow bar gets shorter and the music gets quieter.','left'],
+['Turn the knob to the right','About 5 clicks back.','The yellow bar grows and the music gets louder.','right'],
+['Press the knob once','Push it down like a button. The first time, your Mac asks if "Lumen Arcade Link" may control it. Press Open System Settings and switch on Lumen Arcade Link. The helper uses this only to press the play key. If you do not want it, skip this part: everything else still works.','The switch next to Lumen Arcade Link is on.','ask'],
+['Press the knob again','Now it works like the play key of a keyboard.','The music stops.','stop'],
+['Press it one more time','Then press blue to go back to the clock.','The music plays again. Test 6 is done.','again']];
+const Q=[['All of it worked','Test 6 is good. Tell me "6 works".'],
+['The loudness does not change','Look at the page Mac. If it says "This output has no loudness", your sound goes to a monitor that has its own loudness. Choose another output on the Mac, or use the buttons of the monitor.'],
+['The music does not stop','Open System Settings, Privacy & Security, Accessibility. Lumen Arcade Link must be on. If it is on and the music still plays, tell me: I start the helper again.'],
+['It says "I do not see your Mac"','The robot and the Mac must be on the same Wi-Fi. Wait 10 seconds. If the dot stays red, tell me.'],
+['The knob goes the wrong way','Tell me "knob is the wrong way". I turn it around in the program and send it over Wi-Fi.']];
+const $=i=>document.getElementById(i),c=$('sc'),g=c.getContext('2d'),I={},calm=matchMedia('(prefers-reduced-motion:reduce)');let s=0,t0=0,auto=false,raf=0;const D=4200;
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x),part=(p,a,b)=>ease((p-a)/(b-a));
+function rr(x,y,w,h,f,o,l=4){g.fillStyle=f;g.fillRect(x,y,w,h);if(o){g.strokeStyle=o;g.lineWidth=l;g.strokeRect(x,y,w,h)}}
+function tx(s,x,y,z,f,al='left',w=700){g.font=`${w} ${z}px Cove, monospace`;g.fillStyle=f;g.textAlign=al;g.fillText(s,x,y)}
+function draw(p){const k=L[s][3];g.clearRect(0,0,920,600);g.imageSmoothingEnabled=false;
+ let page='home',vol=100,ang=0,down=0,music=true,tap=null,sw=0,box=0;
+ if(k=='song')music=p>.25;
+ if(k=='menu'){tap=[49,218,part(p,.15,.4)];page=p>.5?'menu':'home'}
+ if(k=='mac'){tap=[192,92,part(p,.15,.4)];page=p>.5?'mac':'menu'}
+ if('left right ask stop again'.includes(k)&&k!='mac')page='mac';
+ if(k=='left'){const q=part(p,.15,.8);vol=100-20*Math.round(q*5)/5;vol=100-Math.round(q*5)*4;ang=-Math.round(q*5)*18}
+ if(k=='right'){const q=part(p,.15,.8);vol=80+Math.round(q*5)*4;ang=-90+Math.round(q*5)*18}
+ if(k=='ask'){down=p>.12&&p<.24?1:0;box=part(p,.26,.36);sw=part(p,.62,.74)}
+ if(k=='stop'){down=p>.3&&p<.44?1:0;music=p<.4}
+ if(k=='again'){down=p>.3&&p<.44?1:0;music=p>.4}
+ /* the robot's screen: a real picture of its page */
+ tx('Your robot',30,44,24,'#ffc857');rr(24,60,496,376,'#1b1338','#6b4fd8',6);if(I[page])g.drawImage(I[page],32,68,480,360);
+ if(page=='mac'){for(let i=0;i<20;i++){g.fillStyle=i<Math.floor((vol+4)/5)?'#ffc857':'#2a2050';g.fillRect(32+(100+i*10)*1.5,68+150*1.5,10.5,24)}}
+ if(tap&&p<.55){const x=32+tap[0]*1.5,y=68+tap[1]*1.5,q=tap[2];g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.arc(x,y,58-34*q,0,7);g.stroke();if(q>.95){g.fillStyle='#ffffff66';g.beginPath();g.arc(x,y,24,0,7);g.fill()}}
+ /* the knob */
+ const act='left right ask stop again'.includes(k)&&k!='mac',kx=150,ky=522-0;tx('Knob',250,500,22,act?'#ffc857':'#b9abec');tx(k=='left'?'turn left':k=='right'?'turn right':act?(down?'pressed':'press down'):'later',250,530,20,'#f4efff','left',400);
+ g.save();g.translate(kx,ky);const z=down?.86:1;g.fillStyle='#2a2050';g.beginPath();g.arc(0,0,62,0,7);g.fill();g.scale(z,z);g.fillStyle=down?'#ffc857':'#8d86a8';g.beginPath();g.arc(0,0,50,0,7);g.fill();g.rotate(ang*Math.PI/180);g.fillStyle='#1a1230';g.fillRect(-5,-46,10,28);g.restore();
+ if(k=='left'||k=='right'){const d=k=='left'?-1:1,o=p*6%1*.5;g.strokeStyle='#ffc857';g.lineWidth=7;g.beginPath();const a=-Math.PI/2+d*(.35+o),b=a+d*.8;g.arc(kx,ky,74,a,b,d<0);g.stroke();g.save();g.translate(kx+74*Math.cos(b),ky+74*Math.sin(b));g.rotate(b+(d>0?Math.PI/2:-Math.PI/2));g.fillStyle='#ffc857';g.beginPath();g.moveTo(16,0);g.lineTo(-6,-13);g.lineTo(-6,13);g.fill();g.restore()}
+ /* the air between them */
+ for(let i=0;i<3;i++){g.fillStyle=act&&Math.floor(p*14)%3==i?'#5ee6ff':'#3a2d6e';g.fillRect(534+i*14,250,8,8)}
+ /* the Mac */
+ tx('Your Mac',590,44,24,'#ffc857');rr(584,60,312,214,'#241a4d','#6b4fd8',6);rr(716,277,48,30,'#6b4fd8');rr(676,305,128,10,'#6b4fd8');
+ if(box>0){g.globalAlpha=box;rr(598,76,284,182,'#f4efff');tx(sw>0||p>.5?'Accessibility':'"Lumen Arcade Link"',612,106,19,'#1a1230');if(p>.5){tx('Lumen Arcade',612,160,17,'#1a1230');tx('Link',612,182,17,'#1a1230');rr(800,148,60,32,sw>.5?'#2fae5b':'#a9a2c2');rr(803+27*sw,151,27,26,'#fff')}else{tx('wants to control',612,134,16,'#1a1230','left',400);tx('this computer',612,156,16,'#1a1230','left',400);rr(612,198,256,42,'#6b4fd8');tx('Open System Settings',740,226,17,'#fff','center')}g.globalAlpha=1}
+ else{for(let i=0;i<11;i++){const h=music?14+(Math.sin(p*38+i*1.7)*.5+.5)*78*vol/100:6;rr(612+i*24,206-h,14,h,music?'#ff7ac6':'#5b4c96')}tx(music?'Music plays':'Music stopped',740,246,20,music?'#f4efff':'#ffc857','center')}
+ tx('Loudness',590,362,20,'#b9abec');rr(590,378,300,26,'#2a2050');rr(590,378,300*(music||k!='song'?vol:vol)/100,26,'#7cf29a');tx(vol+'',890,362,20,'#7cf29a','right')}
+function tick(t){const p=Math.min(1,(t-t0)/D);draw(p);if(p<1)raf=requestAnimationFrame(tick);else{raf=0;if(auto){if(s<L.length-1)raf=setTimeout(()=>go(s+1),900);else{auto=false;$('p').textContent='Play all'}}}}
+function go(i){cancelAnimationFrame(raf);clearTimeout(raf);s=Math.max(0,Math.min(L.length-1,i));const x=L[s];$('n').textContent=`Step ${s+1} of ${L.length}`;$('h').textContent=x[0];$('t').textContent=x[1];$('g').textContent='Good: '+x[2];$('b').disabled=s==0;$('x').textContent=s==L.length-1?'Start again':'Next';
+ $('d').innerHTML=L.map((y,j)=>`<button data-s="${j}" class="${j<s?'d':''}" ${j==s?'aria-current="step"':''} aria-label="Step ${j+1}: ${y[0]}"></button>`).join('');history.replaceState(null,'','#step-'+(s+1));t0=performance.now();if(calm.matches){draw(.99);return}raf=requestAnimationFrame(tick)}
+$('q').innerHTML=Q.map((x,i)=>`<button data-q="${i}" aria-pressed="false">${x[0]}</button>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='x'){auto=false;go(s==L.length-1?0:s+1)}else if(b.id=='b'){auto=false;go(s-1)}else if(b.id=='p'){auto=!auto;go(auto&&s==L.length-1?0:s)}else if(b.dataset.s){auto=false;go(+b.dataset.s)}else if(b.dataset.q){document.querySelectorAll('[data-q]').forEach(y=>y.setAttribute('aria-pressed',y==b));$('f').textContent=Q[b.dataset.q][1]}$('p').textContent=auto?'Pause':'Play all'});
+document.addEventListener('keydown',e=>{if(e.key=='ArrowRight'){auto=false;go(s+1)}if(e.key=='ArrowLeft'){auto=false;go(s-1)}});
+Promise.all(['home','menu','mac'].map(n=>new Promise(r=>{const m=new Image;m.onload=()=>{I[n]=m;r()};m.onerror=r;m.src=n+'.png'})).concat(document.fonts?document.fonts.load('700 20px Cove'):[])).then(()=>{const h=location.hash.match(/^#step-(\d)$/);go(h?h[1]-1:0)});
+</script></body></html>

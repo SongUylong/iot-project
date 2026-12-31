@@ -89,7 +89,7 @@ final class Helper {
         if known { for x in r { let k = x[2] + "|" + x[1], old = states[k]; guard old != x[0] else { continue }; if ["needs you", "stuck", "failed"].contains(x[0]) { link.say(["alert", x[0], x[1], x[2]]) } else if old == "working", !["waiting", "queued", "quiet"].contains(x[0]) { link.say(["alert", "done", x[1], x[2]]) } } }; states = now; known = true
     }
     func publish() {
-        let dir = NSHomeDirectory() + "/Library/Caches/lumen-arcade"; try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true); let s: [String: Any] = ["connected": link.up, "installed": mic != nil, "mic": on, "muted": muted, "auto": auto, "lid": Helper.lidClosed, "input": mic != nil && Dev.input == mic!, "time": Date().timeIntervalSince1970]
+        let dir = NSHomeDirectory() + "/Library/Caches/lumen-arcade"; try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true); let s: [String: Any] = ["connected": link.up, "keys": CGPreflightPostEventAccess(), "installed": mic != nil, "mic": on, "muted": muted, "auto": auto, "lid": Helper.lidClosed, "input": mic != nil && Dev.input == mic!, "time": Date().timeIntervalSince1970]
         if let d = try? JSONSerialization.data(withJSONObject: s, options: .sortedKeys) { try? d.write(to: URL(fileURLWithPath: dir + "/state.json"), options: .atomic) }; notify_post("com.lumen.arcade.changed")
     }
 }
