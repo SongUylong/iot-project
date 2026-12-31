@@ -93,29 +93,32 @@ void spkTask(void *) {
 
 /* ---------- the tests ---------- */
 const char *NAME[] = {"Red button", "Blue button", "Colours", "Text", "Touch", "Turn the knob", "Press the knob", "Light bar", "Speaker", "Microphone"};
-constexpr int NT = 10; int cur = 0, part = 0; int8_t res[NT] = {}; uint32_t t0 = 0; int k0 = 0; float raw[4][2]; const float RING[4][2] = {{34, 62}, {286, 62}, {34, 206}, {286, 206}}; bool wasDown = false; float peak = 0; char ask = 0;
+constexpr int NT = 10; int cur = 0, part = 0; int8_t res[NT] = {}; uint32_t t0 = 0; int k0 = 0; float raw[4][2]; const float RING[4][2] = {{34, 62}, {286, 62}, {34, 186}, {286, 186}}; bool wasDown = false; float peak = 0; char ask = 0;
 float since() { return (millis() - t0) / 1000.f; }
 void go(int i) { cur = constrain(i, 0, NT); part = 0; t0 = millis(); k0 = knob; peak = 0; ask = 0; playWhat = 0; recN = RECN; barAll(0); Serial.printf("TEST %d %s\n", cur, cur < NT ? NAME[cur] : "all done"); }
 void done(bool ok) { res[cur] = ok ? 1 : -1; Serial.printf("RESULT %d %s %s\n", cur, NAME[cur], ok ? "OK" : "NOT OK"); go(cur + 1); }
 void head(const String &h) { rect(0, 0, W, H, BG); rect(0, 0, W, 32, PANEL); rect(0, 32, W, 2, LINE_); text(FS, 10, 9, h, GOLD); String n = cur < NT ? String(cur + 1) + " of " + NT : ""; text(FS, W - 10 - textW(FS, n), 9, n, MUT); }
-void yesNo(const char *q) { mid(FS, 178, q, INK); disc(58, 214, 11, BLUE); text(FS, 76, 207, "Yes", INK); disc(208, 214, 11, ROSE); text(FS, 226, 207, "No", INK); }
+constexpr float LOOK = 2.5; uint32_t wrong = 0;
+/* what to use now. Pressing a button where it does nothing makes this line pink */
+void need(const char *what) { bool w = wrong && millis() - wrong < 1800; rect(0, 212, W, 28, w ? PINK : GOLD); mid(FS, 219, w ? String("Not the buttons. ") + what : String(what), BG); }
+void yesNo(const char *q) { mid(FS, 178, q, INK); if (since() < LOOK) { rect(30, 208, 260, 12, PANEL); rect(30, 208, 260 * since() / LOOK, 12, GOLD); return; } disc(58, 214, 11, BLUE); text(FS, 76, 207, "Yes", INK); disc(208, 214, 11, ROSE); text(FS, 226, 207, "No", INK); }
 /* blue button = yes, red button = no, only after the picture was there for a moment */
-void answer() { if (since() < 1) return; if (blue.hit || ask == 'y') done(true); else if (red.hit || ask == 'x') done(false); }
+void answer() { if (since() < LOOK) return; if (blue.hit || ask == 'y') done(true); else if (red.hit || ask == 'x') done(false); }
 void draw() {
   float s = since();
   if (cur == NT) { head("Your Arcade works like this"); int good = 0; for (int i = 0; i < NT; i++) { int x = 12 + i / 5 * 156, y = 48 + i % 5 * 27; disc(x + 8, y + 8, 7, res[i] > 0 ? GREEN : res[i] < 0 ? ROSE : LINE_); text(FS, x + 22, y, NAME[i], res[i] > 0 ? INK : MUT); good += res[i] > 0; }
     mid(FM, 190, good == NT ? "Everything works" : String(good) + " of " + NT + " good", good == NT ? GREEN : GOLD); mid(FS, 218, "Play: buttons, knob, touch", MUT); if (tp.down) disc(tp.x, tp.y, 9, PINK, 6);
     uint32_t c[8]; int k = ((knob / 4) % 8 + 8) % 8; for (int i = 0; i < 8; i++) c[i] = red.on ? 0x200000 : blue.on ? 0x000020 : sw.on ? 0x181818 : i == k ? 0x201400 : 0x040008; bar(c); if (sw.hit) playWhat = 1; return; }
   head(NAME[cur]);
-  if (cur < 2) { bool on = cur ? blue.on : red.on; uint16_t c = cur ? BLUE : ROSE; float p = 52 + 3 * sinf(s * 4); disc(160, 122, p, LINE_, p - 3); disc(160, 122, 44, on ? c : PANEL); mid(FS, 196, String("Press the ") + (cur ? "blue" : "red") + " button", INK); if ((cur ? blue : red).hit) { part = 1; t0 = millis(); } if (part && s > .7f && !(cur ? blue.on : red.on)) done(true); }
+  if (cur < 2) { bool on = cur ? blue.on : red.on; uint16_t c = cur ? BLUE : ROSE; float p = 52 + 3 * sinf(s * 4); disc(160, 122, p, LINE_, p - 3); disc(160, 122, 44, on ? c : PANEL); mid(FS, 196, String("Press the ") + (cur ? "blue" : "red") + " button", INK); if ((cur ? blue : red).hit && !part) { part = 1; t0 = millis(); } if (part && s > .7f && !(cur ? blue.on : red.on)) done(true); }
   else if (cur == 2) { const uint16_t C[] = {0xF800, 0x07E0, 0x001F}; const char *n[] = {"RED", "GREEN", "BLUE"}; for (int i = 0; i < 3; i++) { rect(i * 107, 34, 107, 132, C[i]); mid(FM, 90, n[i], i == 1 ? BG : INK, i * 107 + 53); } yesNo("Same colours as the words?"); answer(); }
   else if (cur == 3) { mid(FL, 50, "Hello!", GOLD); mid(FS, 118, "straight and sharp", INK); mid(FS, 140, "abc ABC 0123456789", MUT); yesNo("Can you read it easily?"); answer(); }
   else if (cur == 4) {
-    if (part < 4) { mid(FS, 112, "Touch the gold ring", INK); mid(FS, 134, String(part) + " of 4", MUT); for (int i = 0; i < 4; i++) { float p = i == part ? 16 + 2 * sinf(s * 5) : 16; disc(RING[i][0], RING[i][1], p, i < part ? GREEN : i == part ? GOLD : LINE_, i < part ? 0 : p - 3); }
+    if (part < 4) { mid(FM, 92, "Touch the gold ring", GOLD); mid(FS, 122, String("Ring ") + (part + 1) + " of 4, hold 1 second", INK); for (int i = 0; i < 6; i++) { float k = (i + fmodf(s * 2, 1)) / 6; disc(160 + (RING[part][0] - 160) * k, 146 + (RING[part][1] - 146) * k, 3, GOLD); } need("Finger on the screen"); for (int i = 0; i < 4; i++) { float p = i == part ? 16 + 2 * sinf(s * 5) : 16; disc(RING[i][0], RING[i][1], p, i < part ? GREEN : i == part ? GOLD : LINE_, i < part ? 0 : p - 3); }
       static float sx, sy; static int n; if (tp.down) { if (!wasDown) { sx = sy = n = 0; } sx += tp.rx; sy += tp.ry; n++; } else if (wasDown && n > 2 && s > .3f) { raw[part][0] = sx / n; raw[part][1] = sy / n; Serial.printf("TOUCH ring %d raw %.0f %.0f from %d\n", part, sx / n, sy / n, n); part++; t0 = millis(); if (part == 4 && !fit(raw, RING)) { Serial.println("TOUCH rings do not fit, again"); part = 0; } } wasDown = tp.down; }
     else { mid(FS, 48, "The dot must follow your finger", INK); if (tp.down) { disc(tp.x, tp.y, 14, GREEN); disc(tp.x, tp.y, 22, GREEN, 20); static uint32_t q; if (millis() - q > 300) { q = millis(); Serial.printf("TOUCH at %.0f %.0f\n", tp.x, tp.y); } } yesNo("Does it follow you?"); answer(); } }
-  else if (cur == 5) { int d = (knob - k0) / 4; static int l; if (d != l) { l = d; Serial.printf("KNOB %d raw %d\n", d, knob - k0); } if (d > 2) part |= 1; if (d < -2) part |= 2; mid(FL, 72, String(d), GOLD); for (int i = -10; i <= 10; i++) rect(160 + i * 13 - 4, 142, 8, 14, i == 0 ? INK : (d > 0 && i > 0 && i <= d) || (d < 0 && i < 0 && i >= d) ? GOLD : PANEL); mid(FS, 176, part & 1 ? "Good. Now turn left" : "Turn right, then left", INK); mid(FS, 206, "Right: up. Left: down", MUT); if (part == 3) done(true); }
-  else if (cur == 6) { disc(160, 116, 46, sw.on ? GOLD : PANEL); disc(160, 116, 56, LINE_, 53); mid(FS, 190, "Push the knob down", INK); if (sw.hit) { part = 1; t0 = millis(); } if (part && s > .7f && !sw.on) done(true); }
+  else if (cur == 5) { int d = (knob - k0) / 4; static int l; if (d != l) { l = d; Serial.printf("KNOB %d raw %d\n", d, knob - k0); } if (d > 2) part |= 1; if (d < -2) part |= 2; mid(FL, 72, String(d), GOLD); for (int i = -10; i <= 10; i++) rect(160 + i * 13 - 4, 142, 8, 14, i == 0 ? INK : (d > 0 && i > 0 && i <= d) || (d < 0 && i < 0 && i >= d) ? GOLD : PANEL); mid(FS, 176, part & 1 ? "Good. Now turn left" : "Turn right, then left", INK); need(part & 1 ? "Turn the knob left" : "Turn the knob right"); if (part == 3) done(true); }
+  else if (cur == 6) { disc(160, 116, 46, sw.on ? GOLD : PANEL); disc(160, 116, 56, LINE_, 53); mid(FS, 186, "Push the knob down", INK); if (sw.hit && !part) { part = 1; t0 = millis(); } need("Push the knob"); if (part && s > .7f && !sw.on) done(true); }
   else if (cur == 7) { const uint32_t C[] = {0x180000, 0x001800, 0x000018, 0x101010}; const uint16_t D[] = {0xF800, 0x07E0, 0x001F, INK}; const char *n[] = {"red", "green", "blue", "white"}; int k = int(s * .7f) % 4; barAll(C[k]); for (int i = 0; i < 8; i++) disc(34 + i * 36, 92, 13, D[k]); mid(FM, 128, n[k], INK); yesNo("All 8 lights the same?"); answer(); }
   else if (cur == 8) { if (!playWhat && fmodf(s, 3) < .1f) playWhat = 1; for (int i = 0; i < 4; i++) { float p = 24 + i * 17; disc(160, 104, p, playWhat && int(s * 6) % 4 == i ? GREEN : LINE_, p - 4); } disc(160, 104, 12, GOLD); yesNo("Do you hear 4 clean notes?"); answer(); }
   else if (cur == 9) { float v = max(levL, levR); peak = max(peak * .995f, v); int n = constrain(int(log10f(v / 6 + 1) * 11), 0, 20);
@@ -137,6 +140,7 @@ void setup() {
 void loop() {
   static uint32_t hb = 0; red.read(); blue.read(); sw.read(); readTouch(); ask = 0;
   while (Serial.available()) { char c = Serial.read(); if (c == 'n') go(cur + 1); else if (c == 'b') go(cur - 1); else if (c >= '0' && c <= '9') go(c - '0'); else if (c == 'y' || c == 'x') ask = c; else if (c == 'r') { turn ^= 1; prefs.putUChar("turn", turn); tftLook(); } else if (c == 'i') { inv ^= 1; prefs.putUChar("inv", inv); tftLook(); } else if (c == 'c') { swapRB ^= 1; prefs.putUChar("swap", swapRB); tftLook(); } else if (c == 'm') playWhat = 1; else if (c == 'l') barAll(0x181818); }
+  if ((red.hit || blue.hit) && ((cur == 4 && part < 4) || cur == 5 || cur == 6)) wrong = millis();
   draw(); show();
   if (millis() - hb > 2000) { hb = millis(); Serial.printf("HB test=%d part=%d up=%lus red=%d blue=%d sw=%d knob=%d micL=%.0f micR=%.0f touch=%d z=%d irq=%d micOk=%d spkOk=%d\n", cur, part, millis() / 1000, red.on, blue.on, sw.on, knob, levL, levR, tp.down, tp.z, irqSeen, micOk, spkOk); }
   delay(5);
