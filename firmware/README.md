@@ -16,6 +16,8 @@ Board options: `PSRAM=opi, FlashSize=16M, PartitionScheme=app3M_fat9M_16MB, USBM
 
 **Wi-Fi.** The robot opens its own small Wi-Fi with a new password every time and shows it as a QR code (`arcade/phone.h`, `arcade/qr.h`). The password can also be typed on the robot.
 
+**Talking, the Mac, the agents.** `arcade/net.h` holds two encrypted lines: to the voice server at home (`../server`) and from the Mac (`../mac`). The keys come once over the cable and stay in the chip. New programs arrive over Wi-Fi.
+
 **Lines over USB** help to test it: `info`, `shot`, `check` and more, see the top of `arcade/arcade.ino`.
 
 `arcade/art.h` is made by `arcade/make_art.py` and `arcade/world.py`, from the pixel world and the fonts in `../arcade/source`.

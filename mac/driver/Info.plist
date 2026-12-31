@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleDevelopmentRegion</key><string>English</string><key>CFBundleExecutable</key><string>LumenArcade</string><key>CFBundleIdentifier</key><string>com.lumen.arcade.driver</string><key>CFBundleInfoDictionaryVersion</key><string>6.0</string><key>CFBundleName</key><string>LumenArcade</string><key>CFBundlePackageType</key><string>BNDL</string><key>CFBundleShortVersionString</key><string>1.0</string><key>CFBundleVersion</key><string>1</string>
+<key>CFPlugInFactories</key><dict><key>6B1E2C54-9A53-4E0B-8C71-3D5F0A7E1A2C</key><string>LumenArcade_Create</string></dict>
+<key>CFPlugInTypes</key><dict><key>443ABAB8-E7B3-491A-B985-BEB9187030DB</key><array><string>6B1E2C54-9A53-4E0B-8C71-3D5F0A7E1A2C</string></array></dict>
+</dict></plist>

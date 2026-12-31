@@ -38,23 +38,32 @@ static void seen() { tp.tap = tp.rel = false; red.hit = red.off = blue.hit = blu
 static rmt_data_t sym[8 * 24]; static bool barOk = false;
 static void bar(const uint32_t c[8]) { static uint32_t was[8] = {1}; if (!barOk || !memcmp(was, c, sizeof was)) return; memcpy(was, c, sizeof was); int n = 0; for (int i = 0; i < 8; i++) { uint32_t v = (c[i] >> 8 & 255) << 16 | (c[i] >> 16 & 255) << 8 | (c[i] & 255); for (int b = 23; b >= 0; b--, n++) { bool h = v >> b & 1; sym[n].level0 = 1; sym[n].duration0 = h ? 8 : 4; sym[n].level1 = 0; sym[n].duration1 = h ? 4 : 8; } } rmtWrite(BAR, sym, 8 * 24, RMT_WAIT_FOR_EVER); }
 
-/* ---------- sound: small arcade notes, and the microphone ---------- */
-constexpr int RATE = 16000, RECN = RATE * 8; enum Wave : uint8_t { REST, SQUARE, TRI, NOISE, FALL }; struct Note { uint16_t f, ms; Wave w; uint8_t v; };
-static I2SClass mic, spk; static QueueHandle_t notes; static int16_t *rec; static volatile int recLen = 0, vol = 6; static volatile bool recOn = false, parrot = false; static volatile float micLev = 0, outLev = 0, recPeak = 0;
+/* ---------- sound. The microphone runs at 48 kHz for the Mac, and is made 16 kHz for talking. The speaker runs at 48 kHz: small arcade notes, the robot's voice from the server, or what you said ---------- */
+constexpr int RATE = 16000, OUTR = 48000, RECN = RATE * 8, VOICEN = 24000 * 40; enum Wave : uint8_t { REST, SQUARE, TRI, NOISE, FALL }; struct Note { uint16_t f, ms; Wave w; uint8_t v; };
+static I2SClass mic, spk; static QueueHandle_t notes; static StreamBufferHandle_t talkBuf; static int16_t *rec, *voice_; static volatile int recLen = 0, vol = 6; static volatile uint32_t vIn = 0, vOut = 0; static volatile bool recOn = false, parrot = false, talkOn = false, voiceEnd = true, speaking = false; static volatile float micLev = 0, outLev = 0, recPeak = 0; static void (*micSender)(const int16_t *) = nullptr;
 static void play(std::initializer_list<Note> L, bool cut = true) { if (cut) xQueueReset(notes); for (const Note &n : L) xQueueSend(notes, &n, 0); }
-static void micTask(void *) { static int32_t b[320]; float dc = 0; for (;;) { size_t n = mic.readBytes((char *)b, sizeof b) / 8; if (!n) { delay(5); continue; } float s = 0; for (size_t i = 0; i < n; i++) { float v = b[i * 2] / 65536.f; dc += (v - dc) * .004f; v -= dc; s += v * v; if (recOn && recLen < RECN) { rec[recLen] = constrain(v * 4, -32000.f, 32000.f); if (recLen > RATE / 20) recPeak = max(float(recPeak), fabsf(float(rec[recLen]))); recLen = recLen + 1; } } micLev = micLev * .7f + sqrtf(s / n) * .3f; } }
+/* the voice from the server, 24 kHz. It waits here until it is spoken */
+static void voicePut(const int16_t *s, int n) { for (int i = 0; i < n; i++) { if (vIn - vOut >= uint32_t(VOICEN)) return; voice_[vIn % VOICEN] = s[i]; vIn = vIn + 1; } }
+static void voiceStop() { vOut = uint32_t(vIn); voiceEnd = true; speaking = false; }
+static void micTask(void *) {
+  static int32_t b[960]; static int16_t w[480], t[160]; float dc = 0, h[6] = {}; static const float F[7] = {.045f, .125f, .205f, .25f, .205f, .125f, .045f}; int have = 0;
+  for (;;) { size_t n = mic.readBytes((char *)b + have, sizeof b - have); if (!n) { delay(3); continue; } have += n; if (have < int(sizeof b)) continue; have = 0; float s = 0;
+    for (int i = 0; i < 480; i++) { float v = b[i * 2] / 65536.f; dc += (v - dc) * .0013f; v -= dc; s += v * v; w[i] = constrain(v * 8, -32700.f, 32700.f); if (i % 3 == 2) { float a = v * F[6]; for (int k = 0; k < 6; k++) a += h[k] * F[k]; t[i / 3] = constrain(a * 6, -32700.f, 32700.f); } for (int k = 0; k < 5; k++) h[k] = h[k + 1]; h[5] = v; }
+    micLev = micLev * .75f + sqrtf(s / 480) * .25f; if (micSender) micSender(w); if (talkOn) xStreamBufferSend(talkBuf, t, sizeof t, 0); if (recOn && recLen + 160 <= RECN) { memcpy(rec + recLen, t, sizeof t); if (recLen > RATE / 20) for (int i = 0; i < 160; i++) recPeak = max(float(recPeak), fabsf(float(t[i]))); recLen = recLen + 160; } }
+}
 static void spkTask(void *) {
-  static int16_t b[256]; Note n{}; int left = 0, all = 1; float ph = 0, pos = 0, hold = 0;
-  for (;;) { float loud = vol * vol * 1.f / 100, e = 0;
-    for (int i = 0; i < 128; i++) { float v = 0;
-      if (parrot) { int k = pos; if (k >= recLen - 1 || !rec) { parrot = false; pos = 0; } else { float g = min(24.f, 22000 / max(400.f, float(recPeak))); v = (rec[k] + (rec[k + 1] - rec[k]) * (pos - k)) * g * loud; pos += 1.28f; } }
-      else { pos = RATE / 20; if (left <= 0) { if (xQueueReceive(notes, &n, 0) == pdTRUE) all = left = max(1, n.ms * RATE / 1000); } if (left > 0) { float u = 1 - left * 1.f / all, f = n.w == FALL ? n.f * (1 - u * .8f) : n.f; ph += f / RATE; ph -= int(ph); if (n.w == NOISE && ph < f / RATE) hold = random(-100, 100) / 100.f; float w = n.w == REST ? 0 : n.w == NOISE ? hold : n.w == TRI ? 4 * fabsf(ph - .5f) - 1 : ph < .5f ? .6f : -.6f; v = w * n.v * 130 * loud * min(1.f, min(u * all / 40, left / 60.f)) * (1 - u * .55f); left--; } }
-      e = max(e, fabsf(v)); b[i * 2] = b[i * 2 + 1] = constrain(v, -30000.f, 30000.f); }
-    outLev = outLev * .6f + e * .4f; spk.write((uint8_t *)b, sizeof b); }
+  static int16_t b[480]; Note n{}; int left = 0, all = 1; float ph = 0, pos = 0, hold = 0, vp = 0, soft = 0;
+  for (;;) { float loud = vol * vol * 1.f / 100, e = 0; if (!speaking && vIn != vOut && (vIn - vOut > 24000 / 5 || voiceEnd)) { speaking = true; vp = 0; } 
+    for (int i = 0; i < 240; i++) { float v = 0;
+      if (speaking) { uint32_t o = vOut; if (vIn == o) { speaking = false; } else { float a = voice_[o % VOICEN], c = vIn - o > 1 ? voice_[(o + 1) % VOICEN] : a; v = (a + (c - a) * vp) * loud * .95f; vp += .5f; if (vp >= 1) { vp -= 1; vOut = o + 1; } } }
+      else if (parrot) { int k = pos; if (k >= recLen - 1 || !rec) { parrot = false; pos = 0; } else { float g = min(20.f, 22000 / max(400.f, float(recPeak))); v = (rec[k] + (rec[k + 1] - rec[k]) * (pos - k)) * g * loud; pos += 1.28f / 3; } }
+      if (!parrot) { pos = RATE / 20; if (left <= 0) { if (xQueueReceive(notes, &n, 0) == pdTRUE) all = left = max(1, n.ms * (OUTR / 1000)); } if (left > 0) { float u = 1 - left * 1.f / all, f = n.w == FALL ? n.f * (1 - u * .8f) : n.f; ph += f / OUTR; ph -= int(ph); if (n.w == NOISE && ph < f / OUTR) hold = random(-100, 100) / 100.f; float w = n.w == REST ? 0 : n.w == NOISE ? hold : n.w == TRI ? 4 * fabsf(ph - .5f) - 1 : ph < .5f ? .6f : -.6f; v = v * .6f + w * n.v * 130 * loud * min(1.f, min(u * all / 120, left / 180.f)) * (1 - u * .55f); left--; } }
+      soft += (v - soft) * .55f; v = soft; e = max(e, fabsf(v)); b[i * 2] = b[i * 2 + 1] = constrain(v, -30000.f, 30000.f); }
+    outLev = outLev * .7f + e * .3f; spk.write((uint8_t *)b, sizeof b); }
 }
 static void light(int pct) { ledcWrite(TFT_LED, pct >= 100 ? 255 : pct * pct * 255 / 10000 + 3); }
 static void hwBegin() {
   prefs.begin("arcade"); if (prefs.getBytesLength("cal") == sizeof cal) prefs.getBytes("cal", &cal, sizeof cal); flip = prefs.getBool("flip", false); ledcAttach(TFT_LED, 20000, 8); ledcWrite(TFT_LED, 0); for (int p : {BTN_RED, BTN_BLUE, KN_CLK, KN_DT, KN_SW}) pinMode(p, INPUT_PULLUP);
-  rec = (int16_t *)ps_malloc(RECN * 2); screenBegin(); attachInterrupt(KN_CLK, knobISR, CHANGE); attachInterrupt(KN_DT, knobISR, CHANGE); barOk = rmtInit(BAR, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_1, 10000000); notes = xQueueCreate(64, sizeof(Note));
-  mic.setPins(MIC_SCK, MIC_WS, -1, MIC_SD); if (mic.begin(I2S_MODE_STD, RATE, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_STEREO)) xTaskCreatePinnedToCore(micTask, "mic", 4096, nullptr, 5, nullptr, 0); spk.setPins(AMP_BCLK, AMP_LRC, AMP_DIN); if (spk.begin(I2S_MODE_STD, RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) xTaskCreatePinnedToCore(spkTask, "spk", 4096, nullptr, 6, nullptr, 0);
+  rec = (int16_t *)ps_malloc(RECN * 2); voice_ = (int16_t *)ps_malloc(VOICEN * 2); talkBuf = xStreamBufferCreateWithCaps(32000, 2, MALLOC_CAP_SPIRAM); screenBegin(); attachInterrupt(KN_CLK, knobISR, CHANGE); attachInterrupt(KN_DT, knobISR, CHANGE); barOk = rmtInit(BAR, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_1, 10000000); notes = xQueueCreate(64, sizeof(Note));
+  mic.setPins(MIC_SCK, MIC_WS, -1, MIC_SD); if (mic.begin(I2S_MODE_STD, OUTR, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_STEREO)) xTaskCreatePinnedToCore(micTask, "mic", 6144, nullptr, 7, nullptr, 0); spk.setPins(AMP_BCLK, AMP_LRC, AMP_DIN); if (spk.begin(I2S_MODE_STD, OUTR, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) xTaskCreatePinnedToCore(spkTask, "spk", 4096, nullptr, 6, nullptr, 0);
 }

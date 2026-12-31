@@ -1,0 +1,18 @@
+[Unit]
+Description=Voice of the Lumen Arcade robot
+After=network-online.target
+
+[Service]
+User=arcade
+WorkingDirectory=/opt/arcade-voice
+EnvironmentFile=/etc/arcade-voice.env
+ExecStart=/opt/arcade-voice/venv/bin/python -u /opt/arcade-voice/voice.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

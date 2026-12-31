@@ -1,0 +1,14 @@
+[Unit]
+Description=Claude for the Lumen Arcade robot
+After=network-online.target
+
+[Service]
+Environment=PATH=%h/.local/bin:/opt/agent-runtime/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-%h/.config/arcade-brain.env
+ExecStart=/usr/bin/python3 -u %h/.local/share/arcade-brain/brain.py
+Restart=always
+RestartSec=5
+MemoryMax=1500M
+
+[Install]
+WantedBy=default.target

@@ -1,5 +1,5 @@
 /* Sends painted parts to the screen. The chip's own sender (DMA) works while the next part is painted.
-   Eric's 2.8 inch screen (red board, 14 pins) ignores the command that turns the picture sideways (0x36), seen on photos of 31 Dec 2026: it stays upright,
+   This 2.8 inch screen (red board, 14 pins) ignores the command that turns the picture sideways (0x36), seen on photos of 31 Dec 2026: it stays upright,
    240 dots wide and 320 high with the 14 pins at the top, and it reads blue first. So every part is painted turned, and the colours in gfx.h are blue first. */
 #pragma once
 #include <driver/spi_master.h>
