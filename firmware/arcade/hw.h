@@ -44,6 +44,11 @@ static I2SClass mic, spk; static QueueHandle_t notes; static StreamBufferHandle_
 static void play(std::initializer_list<Note> L, bool cut = true) { if (cut) xQueueReset(notes); for (const Note &n : L) xQueueSend(notes, &n, 0); }
 /* the voice from the server, 24 kHz. It waits here until it is spoken */
 static void voicePut(const int16_t *s, int n) { for (int i = 0; i < n; i++) { if (vIn - vOut >= uint32_t(VOICEN)) return; voice_[vIn % VOICEN] = s[i]; vIn = vIn + 1; } }
+/* which letters of the answer belong to which part of the voice. voiceDrop: after a stop, sound that is still on its way is thrown away until the server says "end" */
+struct Mark { uint32_t at, len; uint16_t from, to; }; static Mark marks[64]; static volatile uint32_t nMark = 0; static volatile bool voiceDrop = false;
+static void markPut(int from, int to, int len) { marks[nMark % 64] = {uint32_t(vIn), uint32_t(max(len, 1)), uint16_t(from), uint16_t(to)}; nMark = nMark + 1; }
+/* how many letters are already spoken */
+static int spokenTo() { const uint32_t n = nMark, o = vOut; int p = 0; for (uint32_t k = n > 64 ? n - 64 : 0; k < n; k++) { const Mark m = marks[k % 64]; if (int32_t(o - m.at) < 0 || (o == m.at && !speaking)) break; p = m.from + int((m.to - m.from) * min(1.f, float(o - m.at) / m.len)); } return p; }
 static void voiceStop() { vOut = uint32_t(vIn); voiceEnd = true; speaking = false; }
 static void micTask(void *) {
   static int32_t b[960]; static int16_t w[480], t[160]; float dc = 0, h[6] = {}; static const float F[7] = {.045f, .125f, .205f, .25f, .205f, .125f, .045f}; int have = 0;

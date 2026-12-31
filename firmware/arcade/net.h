@@ -42,7 +42,7 @@ static void serverTask(void *) {
     if (!hasSrv || WiFi.status() != WL_CONNECTED) { delay(500); continue; }
     if (!L.c.connect(srvHost.c_str(), srvPort, 3000)) { delay(4000); continue; } L.c.setNoDelay(true); uint8_t me[22] = {'L', 'U', 'M', 'E', 'N', '1'}, you[16]; esp_fill_random(me + 6, 16); L.c.write(me, 22);
     if (L.all(you, 16, 4000) && (L.out = lockKey(kSrv, "c2s", me + 6, you)) && (L.in = lockKey(kSrv, "s2c", me + 6, you))) { L.say(("voice\t" + prefs.getString("voice", "bella")).c_str()); L.heard = millis();
-      for (;;) { uint8_t *d; int n, k = L.read(d, n); if (k < 0 || millis() - L.heard > 40000) break; if (k == 1) { if (!srvUp) { srvUp = true; deliver(SERVER, "up"); } if (strcmp((char *)d, "pong")) deliver(SERVER, (char *)d); } else if (k == 2) voicePut((int16_t *)d, n / 2);
+      for (;;) { uint8_t *d; int n, k = L.read(d, n); if (k < 0 || millis() - L.heard > 40000) break; if (k == 1) { if (!srvUp) { srvUp = true; deliver(SERVER, "up"); } char *w = (char *)d; int a, b, len; if (!strncmp(w, "end", 3)) voiceDrop = false; if (!strncmp(w, "mark\t", 5)) { if (!voiceDrop && sscanf(w + 5, "%d\t%d\t%d", &a, &b, &len) == 3) markPut(a, b, len); } else if (strcmp(w, "pong")) deliver(SERVER, w); } else if (k == 2 && !voiceDrop) voicePut((int16_t *)d, n / 2);
         if (millis() - beat > 12000) { beat = millis(); L.say("ping"); } char *w; while (xQueueReceive(outbox[SERVER], &w, 0) == pdTRUE) { if (!strcmp(w, "talk\tend")) { size_t r; while ((r = xStreamBufferReceive(talkBuf, part, sizeof part, 0))) L.send(2, part, r & ~1); } L.say(w); free(w); } if (talkOn) { size_t r = xStreamBufferReceive(talkBuf, part, sizeof part, 0); if (r) { L.send(2, part, r & ~1); continue; } } if (!k) delay(4); } }
     L.drop(); if (srvUp) { srvUp = false; deliver(SERVER, "down"); } delay(2500);
   }
@@ -54,6 +54,7 @@ static void micSend(const int16_t *s) {
   if (!micGo || micSock < 0 || !micKey_) return; static int16_t zero[480]; uint8_t *p = micPk[micSeq % 3]; memcpy(p, &micSeq, 4); p[4] = micMute; uint8_t v[12]; nonce(v, 0x4D494330, micSeq); size_t m; if (psa_aead_encrypt(micKey_, PSA_ALG_GCM, v, 12, p, 5, (const uint8_t *)(micMute ? zero : s), 960, p + 5, 980, &m)) return;
   sendto(micSock, p, 981, MSG_DONTWAIT, (sockaddr *)&micTo, sizeof micTo); if (micSeq >= 2) sendto(micSock, micPk[(micSeq - 2) % 3], 981, MSG_DONTWAIT, (sockaddr *)&micTo, sizeof micTo); micSeq++; micSent++;
 }
+/* a picture of the page for tests, sent to the Mac over the locked line */ static uint8_t *pic = nullptr; static volatile int picAt = 0, picLen = 0;
 static void macTask(void *) {
   static Line L; L.room(); static NetworkServer srv(4243); bool on = false; uint32_t beat = 0; for (auto &p : micPk) p = (uint8_t *)heap_caps_malloc(1000, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); micSender = micSend;
   for (;;) {
@@ -61,7 +62,7 @@ static void macTask(void *) {
     NetworkClient n = srv.accept(); if (!n) { delay(60); continue; } L.c = n; uint8_t him[22], me[16]; esp_fill_random(me, 16);
     if (L.all(him, 22, 3000) && !memcmp(him, "LUMEN1", 6) && L.c.write(me, 16) == 16 && (L.in = lockKey(kMac, "c2s", him + 6, me)) && (L.out = lockKey(kMac, "s2c", him + 6, me))) { uint8_t *d; int c, k = 0; uint32_t e = millis() + 4000; while (!(k = L.read(d, c)) && millis() < e) delay(5);
       if (k == 1 && !strncmp((char *)d, "hello", 5)) { if (micKey_) psa_destroy_key(micKey_); micKey_ = lockKey(kMac, "mic", him + 6, me); micSeq = 0; uint8_t r[8]; esp_fill_random(r, 8); for (int i = 0; i < 8; i++) sprintf(micToken + i * 2, "%02x", r[i]); L.say((String("sound\t4244\t") + micToken).c_str()); macUp = true; deliver(MAC, "up");
-        for (;;) { k = L.read(d, c); if (k < 0 || millis() - L.heard > 40000) break; if (k == 1) { if (!strcmp((char *)d, "ping")) L.say("pong"); else { if (!strcmp((char *)d, "mic\t0")) micGo = false; deliver(MAC, (char *)d); } } char *w; while (xQueueReceive(outbox[MAC], &w, 0) == pdTRUE) { L.say(w); free(w); }
+        for (;;) { k = L.read(d, c); if (k < 0 || millis() - L.heard > 40000) break; if (k == 1) { if (!strcmp((char *)d, "ping")) L.say("pong"); else { if (!strcmp((char *)d, "mic\t0")) micGo = false; deliver(MAC, (char *)d); } } char *w; while (xQueueReceive(outbox[MAC], &w, 0) == pdTRUE) { L.say(w); free(w); } while (picAt < picLen) { const int m = min(4096, picLen - picAt); if (!L.send(3, pic + picAt, m)) break; picAt = picAt + m; }
           char q[40]; sockaddr_in f; socklen_t fl = sizeof f; int g = recvfrom(micSock, q, sizeof q - 1, MSG_DONTWAIT, (sockaddr *)&f, &fl); if (g == 24 && !memcmp(q, "LUMENMIC", 8) && !memcmp(q + 8, micToken, 16)) { micTo = f; if (!micGo) { micGo = true; } } if (srv.hasClient()) { NetworkClient x = srv.accept(); if (millis() - L.heard > 12000) { L.drop(); L.c = x; break; } x.stop(); } if (!k) delay(4); } } }
     micGo = false; L.drop(); if (macUp) { macUp = false; deliver(MAC, "down"); }
   }

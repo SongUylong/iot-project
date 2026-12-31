@@ -7,6 +7,12 @@
 
 Nothing is reachable from outside the home network, and no sound or words are saved. Keys and addresses are settings on the machines, never in this repository.
 
-**Speed (measured):** ears 0.3 to 1.3 seconds, Claude's first words about 1 second, first sound 3 to 6 seconds after the red button is released.
+**How it is fast**
+
+1. It writes down your words while you still speak. When you let go of the button, they are often ready.
+2. Claude's words go to the screen the moment they are written. The voice does not hold them back.
+3. The first word ("Sure.", "Let me see.") is sound that was made before. It plays while the next part is being made.
+4. With every part of the voice the robot hears which letters it belongs to (`mark`), so the page can move with the voice.
+5. A stop ends only the voice. The words stay, and the rest of them still comes.
 
 The voice needs `sherpa-onnx` below version 2: newer ones cannot say words that are not in their word list.
