@@ -27,5 +27,5 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 const bar=$('prog'),seek=e=>{const r=bar.getBoundingClientRect();B1.pause();B1.at((e.clientX-r.left)/r.width*B1.d)};
 addEventListener('guide',e=>{const[u,on]=e.detail;bar.style.setProperty('--u',(u*100).toFixed(1)+'%');$('pb').textContent=on?'Pause':u>=1?'Play again':'Play'});
 $('pb').onclick=()=>B1.toggle();$('hv').onclick=()=>B1.home();bar.onpointerdown=e=>{bar.setPointerCapture(e.pointerId);seek(e);bar.onpointermove=seek};bar.onpointerup=bar.onpointercancel=()=>bar.onpointermove=null;
-if(!USE.includes(cur))cur=USE[0];B1.step(cur);side();
+/* only the tests of the steps on this page: the others have hole names of the first board */B1.CHECKS=B1.CHECKS.filter(c=>USE.includes(c.step));if(!USE.includes(cur))cur=USE[0];B1.step(cur);side();
 </script><script src="../checker.js"></script></body></html>
