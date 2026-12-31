@@ -54,6 +54,7 @@ P
 # The plan for the microphone and the voice
 mkdir -p ../../site/dist/arcade-voice; cp arcade-voice.html ../../site/dist/arcade-voice/index.html
 mkdir -p ../../site/dist/arcade-voice/test-6; cp arcade-test6.html ../../site/dist/arcade-voice/test-6/index.html
+mkdir -p ../../site/dist/arcade-voice/robot; cp arcade-robot.html ../../site/dist/arcade-voice/robot/index.html
 # Arcade from zero, part 1: only the solder board
 Z=../../site/dist/arcade-build
 mkdir -p "$Z"
