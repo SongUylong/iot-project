@@ -12,11 +12,11 @@ const WAY = { w_5v: [[1, 5], [1, 15]], w_3v3: [[11, 8.4], [11, 15]], w_gnd: [[23
 const ball = (g, c, r, y = -2.5, s = 1.05) => { const b = put(g, new T.SphereGeometry(s, 16, 12), SOL, hx(c), y, hz(r)); b.scale.y = .8; return b; };
 /* the ESP32-S3 with 44 pins, 2 USB-C ports on the left */
 export const s3 = () => { const e = new T.Group(), px = i => hx(colOf(i)), nm = (x, L, y, s) => L.forEach((v, i) => { pad(x, 31.5 + px(i), y); say(x, v, 31.5 + px(i), y + s * 2.9, v.length > 2 ? 1.12 : 1.45, '#fff', 'center', -PI / 2); });
-  pcb(e, 63, 28, 0x15151a, (x) => { nm(x, J1, 1.3, 1); nm(x, J3, 26.7, -1); say(x, 'USB', 4.6, 14, 1.2, '#fff', 'center', -PI / 2); }, 1.4);
+  pcb(e, 63, 28, 0x15151a, (x) => { nm(x, J1, 1.3, 1); nm(x, J3, 26.7, -1); say(x, 'USB', 4.6, 14, 1.2, '#fff', 'center', -PI / 2); say(x, 'BOOT', 30.9, 21.6, 1.15); say(x, 'RST', 36.9, 21.6, 1.15); }, 1.4);
   put(e, box(18, 3.1, 17.4, .5), TIN, 17.4, 1.55, 0); put(e, box(6.4, .8, 18), M(0x1d1d22, .6), 29.6, .4, 0);
   const lb = put(e, new T.PlaneGeometry(16, 15), M(0xffffff, .4, .5, { map: tex(16, 15, (x) => { x.fillStyle = '#c9ccd1'; x.fillRect(0, 0, 16, 15); say(x, 'ESP32-S3-WROOM-1', 8, 5, 1.35, '#333'); say(x, 'MCN16R8', 8, 8, 1.6, '#333'); say(x, 'FCC ID', 8, 11, 1, '#555'); }) }), 17.4, 3.13, 0); lb.rotation.x = -PI / 2;
   for (const z of [-6.2, 6.2]) { put(e, box(7.6, 3.2, 9, 1.3), TIN, -29.4, 1.7, z); put(e, box(.3, 1.7, 6.6, .1), CHIP, -33.25, 1.7, z); }
-  for (const z of [-3.7, 3.7]) { put(e, box(3.6, 1.6, 3.6, .3), TIN, -7, .8, z); put(e, cyl(.95, .7), CHIP, -7, 1.9, z); } put(e, box(5, 1.6, 5, .3), WHT, -15, .8, -5); put(e, box(5, 1, 5), CHIP, -20.5, .5, -1.5); put(e, box(4, .9, 4), CHIP, -14, .45, 4); for (const [a, b] of [[-22, 6], [-19, 6], [-9, 7], [-2, 1], [1, 6], [1, -6], [-22, -7], [2, 2]]) smd(e, a, b);
+  for (const x of [-.6, 5.4]) { put(e, box(3.6, 1.6, 3.6, .3), TIN, x, .8, 4.4); put(e, cyl(.95, .7), CHIP, x, 1.9, 4.4); } put(e, box(5, 1.6, 5, .3), WHT, -15, .8, -5); put(e, box(5, 1, 5), CHIP, -20.5, .5, -1.5); put(e, box(4, .9, 4), CHIP, -14, .45, 4); for (const [a, b] of [[-22, 6], [-19, 6], [-9, 7], [-2, 1], [-4.6, 6], [1, -6], [-22, -7], [2, -2]]) smd(e, a, b);
   for (const z of [-12.7, 12.7]) for (let i = 0; i < 22; i++) { put(e, cyl(.75, .9, 10), SOL, px(i), .4, z); put(e, box(.6, 6, .6), GLD, px(i), -3.6, z); put(e, box(2.44, 2.5, 2.5), M(0xe8c22a, .5), px(i), -2.65, z); } return e; };
 /* adds every piece of the Arcade board. add(name, build) makes one group that a step can show */
 export function arcade(add) {
