@@ -24,11 +24,10 @@ static void tftBegin() {
   tftCmd(0xE0, {0x0F, 0x31, 0x2B, 0x0C, 0x0E, 0x08, 0x4E, 0xF1, 0x37, 0x07, 0x10, 0x03, 0x0E, 0x09, 0x00}); tftCmd(0xE1, {0x00, 0x0E, 0x14, 0x03, 0x11, 0x07, 0x31, 0xC1, 0x48, 0x08, 0x0F, 0x0C, 0x31, 0x36, 0x0F});
   tftCmd(0x36, {0x28}); tftCmd(0x11); delay(130); tftCmd(0x29);
 }
-static void push(int x0, int y0, int x1, int y1) {
-  tftCmd(0x2A, {uint8_t(x0 >> 8), uint8_t(x0), uint8_t(x1 >> 8), uint8_t(x1)}); tftCmd(0x2B, {0, uint8_t(y0), 0, uint8_t(y1)});
-  SPI.beginTransaction(TFT); digitalWrite(TFT_CS, LOW); digitalWrite(TFT_DC, LOW); SPI.write(0x2C); digitalWrite(TFT_DC, HIGH); int n = (x1 - x0 + 1) * 2;
-  for (int y = y0; y <= y1; y++) { uint16_t *p = fb + y * W + x0; SPI.writePixels(p, n); memcpy(old_ + y * W + x0, p, n); } digitalWrite(TFT_CS, HIGH); SPI.endTransaction(); sent += n * (y1 - y0 + 1);
-}
+static void panelWindow(int x0, int y0, int x1, int y1) { tftCmd(0x2A, {uint8_t(x0 >> 8), uint8_t(x0), uint8_t(x1 >> 8), uint8_t(x1)}); tftCmd(0x2B, {uint8_t(y0 >> 8), uint8_t(y0), uint8_t(y1 >> 8), uint8_t(y1)}); SPI.beginTransaction(TFT); digitalWrite(TFT_CS, LOW); digitalWrite(TFT_DC, LOW); SPI.write(0x2C); digitalWrite(TFT_DC, HIGH); }
+static void panelSend(const uint16_t *p, int n) { SPI.writePixels(p, n * 2); sent += n * 2; }
+static void panelEnd() { digitalWrite(TFT_CS, HIGH); SPI.endTransaction(); }
+#include "panel.h"
 static bool rowDiff(int y, int &a, int &b) { const uint32_t *p = (uint32_t *)(fb + y * W), *q = (uint32_t *)(old_ + y * W); int i = 0, j = W / 2 - 1; while (i <= j && p[i] == q[i]) i++; if (i > j) return false; while (p[j] == q[j]) j--; a = i * 2; b = j * 2 + 1; return true; }
 static void show() {
   if (fresh) { fresh = false; push(0, 0, W - 1, H - 1); return; }
@@ -62,6 +61,8 @@ static void readTouch() {
   bool on = z1 + 4095 - z2 > 400 && z1 > 60 && X[5] - X[1] < 160 && Y[5] - Y[1] < 160; tp.tap = false;
   if (on) { tp.rx = X[3]; tp.ry = Y[3]; tp.x = constrain(int(cal.a * tp.rx + cal.b * tp.ry + cal.c), 0, W - 1); tp.y = constrain(int(cal.d * tp.rx + cal.e * tp.ry + cal.f), 0, H - 1); if (tp.n < 250) tp.n++; tp.tap = tp.n == 2 && millis() - tp.up > 90; tp.down = tp.n >= 2; } else { if (tp.n) tp.up = millis(); tp.n = 0; tp.down = false; }
 }
+/* turns the picture half around, and the touch with it */
+static void turnPicture() { flip = !flip; prefs.putBool("flip", flip); cal.a = -cal.a; cal.b = -cal.b; cal.c = W - 1 - cal.c; cal.d = -cal.d; cal.e = -cal.e; cal.f = H - 1 - cal.f; if (cal.ok) prefs.putBytes("cal", &cal, sizeof cal); fresh = true; }
 /* 4 touched rings give the real position of the finger */
 static bool fit(const float R[4][2], const float S_[4][2]) {
   double M_[3][3] = {}, U[3] = {}, V[3] = {}; for (int i = 0; i < 4; i++) { double r[3] = {R[i][0], R[i][1], 1}; for (int j = 0; j < 3; j++) { for (int k = 0; k < 3; k++) M_[j][k] += r[j] * r[k]; U[j] += r[j] * S_[i][0]; V[j] += r[j] * S_[i][1]; } }
@@ -98,7 +99,7 @@ static void spkTask(void *) {
 static void light(int pct) { ledcWrite(TFT_LED, pct >= 100 ? 255 : pct * pct * 255 / 10000 + 3); }
 static void hwBegin() {
   for (int p : {TFT_CS, T_CS}) { pinMode(p, OUTPUT); digitalWrite(p, HIGH); } for (int p : {TFT_DC, TFT_RST}) pinMode(p, OUTPUT); ledcAttach(TFT_LED, 20000, 8); ledcWrite(TFT_LED, 0); for (int p : {T_IRQ, BTN_RED, BTN_BLUE, KN_CLK, KN_DT, KN_SW}) pinMode(p, INPUT_PULLUP);
-  prefs.begin("arcade"); if (prefs.getBytesLength("cal") == sizeof cal) prefs.getBytes("cal", &cal, sizeof cal); fb = (uint16_t *)ps_malloc(W * H * 2); old_ = (uint16_t *)ps_malloc(W * H * 2); rec = (int16_t *)ps_malloc(RECN * 2); memset(fb, 0, W * H * 2);
+  prefs.begin("arcade"); if (prefs.getBytesLength("cal") == sizeof cal) prefs.getBytes("cal", &cal, sizeof cal); flip = prefs.getBool("flip", false); fb = (uint16_t *)ps_malloc(W * H * 2); old_ = (uint16_t *)ps_malloc(W * H * 2); rec = (int16_t *)ps_malloc(RECN * 2); memset(fb, 0, W * H * 2);
   SPI.begin(TFT_SCK, T_DO, TFT_SDI, -1); tftBegin(); attachInterrupt(KN_CLK, knobISR, CHANGE); attachInterrupt(KN_DT, knobISR, CHANGE); barOk = rmtInit(BAR, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_1, 10000000); notes = xQueueCreate(64, sizeof(Note));
   mic.setPins(MIC_SCK, MIC_WS, -1, MIC_SD); if (mic.begin(I2S_MODE_STD, RATE, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_STEREO)) xTaskCreatePinnedToCore(micTask, "mic", 4096, nullptr, 5, nullptr, 0); spk.setPins(AMP_BCLK, AMP_LRC, AMP_DIN); if (spk.begin(I2S_MODE_STD, RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) xTaskCreatePinnedToCore(spkTask, "spk", 4096, nullptr, 6, nullptr, 0);
 }
